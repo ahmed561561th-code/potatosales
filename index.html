@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة ومبيعات البطاطس POS</title>
+    <title>نظام إدارة ومبيعات </title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -66,32 +66,51 @@
             border-radius: 4px;
         }
 
+        #thermal-print-stage {
+            display: none;
+        }
+
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            .print-active, .print-active * {
-                visibility: visible;
-            }
-            .print-active {
-                display: block !important;
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 80mm !important;
-                max-width: 80mm !important;
-                padding: 3mm;
-                margin: 0;
-                background: white;
-                color: black;
-                font-family: 'Tajawal', sans-serif;
-                font-size: 12px;
-                font-weight: 700;
-                line-height: 1.35;
-            }
             @page {
                 size: 80mm auto;
-                margin: 0;
+                margin: 0mm !important;
+            }
+
+            html, body {
+                width: 80mm !important;
+                min-width: 80mm !important;
+                max-width: 80mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: visible !important;
+            }
+
+            body > *:not(#thermal-print-stage) {
+                display: none !important;
+            }
+
+            #thermal-print-stage {
+                display: block !important;
+                width: 74mm !important;
+                max-width: 74mm !important;
+                margin: 0 auto !important;
+                padding: 2mm 1mm !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: 'Tajawal', sans-serif !important;
+                font-size: 14px !important;
+                font-weight: 800 !important;
+                line-height: 1.35 !important;
+                direction: rtl !important;
+                text-align: right !important;
+                box-sizing: border-box !important;
+            }
+
+            #thermal-print-stage * {
+                box-sizing: border-box !important;
+                color: #000000 !important;
+                font-family: 'Tajawal', sans-serif !important;
             }
         }
     </style>
@@ -182,6 +201,13 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span id="db-status-text">جاري الفحص...</span>
                     </span>
+                    <button onclick="exportBackupJSON()" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 transition text-white text-xs font-bold flex items-center gap-1" title="تصدير نسخة احتياطية JSON">
+                        <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">نسخة</span>
+                    </button>
+                    <button onclick="document.getElementById('import-backup-file').click()" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 transition text-white text-xs font-bold flex items-center gap-1" title="استيراد نسخة احتياطية JSON">
+                        <i class="fa-solid fa-upload"></i> <span class="hidden sm:inline">استيراد</span>
+                    </button>
+                    <input type="file" id="import-backup-file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
                     <button onclick="manualForceSync()" class="p-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 transition text-white text-xs font-bold flex items-center gap-1" title="سحب ورفع فوري من Firebase">
                         <i class="fa-solid fa-rotate"></i> <span class="hidden sm:inline">مزامنة</span>
                     </button>
@@ -343,7 +369,7 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-gray-100">
                     <div>
                         <h2 class="text-xl font-bold text-gray-800">سجل الفواتير والأيام السابقة</h2>
-                        <p class="text-sm text-gray-500">عرض وتعديل واسترجاع فواتير أي يوم سابق</p>
+                        <p class="text-sm text-gray-500">عرض وتعديل واسترجاع فواتير أي يوم سابق (ترقيم تسلسلي من 1)</p>
                     </div>
                     <div class="flex items-center gap-2 bg-potato-50 p-2 rounded-xl border border-potato-200">
                         <label class="text-xs font-bold text-potato-900">عرض فواتير تاريخ:</label>
@@ -702,7 +728,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-        <p>نظام مبيعات البطاطس POS &copy; 2026 - تسجيل فوري + طابور أمان ضد تعليق الإنترنت</p>
+        <p>نظام مبيعات البطاطس POS © 2026 - مزامنة بين الأجهزة عبر السحابة + ترقيم تسلسلي يبدأ من 1</p>
     </footer>
 
     <!-- MODALS -->
@@ -815,7 +841,7 @@
                     <input type="password" id="fb-auth-token" placeholder="اتركه فارغاً" class="w-full rounded-lg border p-2.5 text-xs font-mono border-gray-300">
                 </div>
                 <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-800 leading-relaxed">
-                    يقرأ النظام الآن البيانات القديمة والجديدة من جميع المسارات ويحفظ كل عملية في طابور أمان إذا علّق الإنترنت.
+                    يتم حفظ البيانات ومزامنتها عبر قاعدة البيانات السحابية ليراها أي جهاز آخر، مع حفظ محلي وطابور أمان إذا علّق الإنترنت.
                 </div>
                 <button type="submit" class="w-full bg-potato-600 text-white font-bold py-2.5 rounded-lg text-sm">حفظ واختبار الاتصال</button>
             </form>
@@ -891,82 +917,8 @@
         </div>
     </div>
 
-    <!-- PRINTABLE RECEIPT (SINGLE INVOICE 80mm) -->
-    <div id="printable-receipt" class="hidden">
-        <div style="text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 8px;">
-            <h2 style="font-size: 16px; font-weight: 800; margin: 0;">متجر البطاطس الفاخرة</h2>
-            <p style="margin: 2px 0 0 0; font-size: 11px;">فاتورة بيع بطاطس بالكيلو</p>
-            <p style="margin: 2px 0 0 0; font-size: 11px;" id="receipt-date"></p>
-        </div>
-        <div style="margin-bottom: 8px; font-size: 12px;">
-            <p style="margin: 2px 0;">رقم الفاتورة: <span id="receipt-id"></span></p>
-            <p style="margin: 2px 0;">العميل: <span id="receipt-customer"></span></p>
-            <p style="margin: 2px 0;">نوع الدفع: <span id="receipt-pay-type"></span></p>
-        </div>
-        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 8px; text-align: right;">
-            <thead>
-                <tr style="border-bottom: 1.5px solid #000;">
-                    <th style="padding: 3px 0;">الصنف</th>
-                    <th style="padding: 3px 0;">الوزن</th>
-                    <th style="padding: 3px 0;">السعر</th>
-                    <th style="padding: 3px 0; text-align: left;">الإجمالي</th>
-                </tr>
-            </thead>
-            <tbody id="receipt-items-body"></tbody>
-        </table>
-        <div style="border-top: 2px dashed #000; padding-top: 5px; font-size: 12px; margin-top: 5px;">
-            <div style="display: flex; justify-content: space-between; font-weight: 800; margin-top: 4px;">
-                <span>إجمالي الوزن الصافي:</span>
-                <span id="receipt-total-weight"></span>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; margin-top: 4px;">
-                <span>المبلغ المطلوب:</span>
-                <span id="receipt-total-amount"></span>
-            </div>
-        </div>
-        <div style="text-align: center; margin-top: 12px; border-top: 1px solid #000; padding-top: 5px; font-size: 10px;">
-            <p style="margin: 0;">شكراً لتعاملكم معنا!</p>
-        </div>
-    </div>
-
-    <!-- PRINTABLE GROUP RECEIPT (فاتورة مجمعة 80mm - ملخص كل عميل تحت بعضه) -->
-    <div id="printable-group-receipt" class="hidden">
-        <div style="text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 8px;">
-            <h2 style="font-size: 16px; font-weight: 800; margin: 0;">متجر البطاطس الفاخرة</h2>
-            <p style="margin: 2px 0 0 0; font-size: 12px; font-weight: 800;">فاتورة مجمعة للعملاء</p>
-            <p style="margin: 2px 0 0 0; font-size: 10px;" id="group-receipt-date"></p>
-        </div>
-
-        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 8px; text-align: right;">
-            <thead>
-                <tr style="border-bottom: 1.5px solid #000;">
-                    <th style="padding: 3px 0;">العميل</th>
-                    <th style="padding: 3px 0;">الكيلو</th>
-                    <th style="padding: 3px 0; text-align: left;">الإجمالي</th>
-                </tr>
-            </thead>
-            <tbody id="group-receipt-customers-body"></tbody>
-        </table>
-
-        <div style="border-top: 2px solid #000; padding-top: 6px; font-size: 12px; margin-top: 8px;">
-            <div style="display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 4px;">
-                <span>عدد العملاء:</span>
-                <span id="group-receipt-cust-count"></span>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 4px;">
-                <span>إجمالي الكيلوهات:</span>
-                <span id="group-receipt-total-weight"></span>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 15px; border-top: 1.5px dashed #000; padding-top: 5px; margin-top: 4px;">
-                <span>إجمالي الفاتورة:</span>
-                <span id="group-receipt-total-amount"></span>
-            </div>
-        </div>
-
-        <div style="text-align: center; margin-top: 12px; border-top: 1px solid #000; padding-top: 5px; font-size: 10px;">
-            <p style="margin: 0;">شكراً لتعاملكم معنا!</p>
-        </div>
-    </div>
+    <!-- DEDICATED 80MM THERMAL PRINT STAGE -->
+    <div id="thermal-print-stage"></div>
 
     <!-- SCRIPT -->
     <script>
@@ -978,8 +930,6 @@
             currentUser: null,
             products: [
                 { id: 'p1', name: 'بطاطس تحمير (اسپونتا)', price: 18, cost: 12 },
-                { id: 'p2', name: 'بطاطس طهي (ورست)', price: 15, cost: 10 },
-                { id: 'p3', name: 'بطاطس روزيتا تحمير', price: 20, cost: 14 },
                 { id: 'p4', name: 'بطاطس شيبسي فاخرة', price: 22, cost: 15 }
             ],
             customers: [
@@ -997,6 +947,77 @@
             autoSyncTimer: null,
             isFlushingQueue: false
         };
+
+        // ==================== الترقيم التسلسلي يبدأ من 1 ====================
+        function getNextInvoiceNumber() {
+            let maxNum = 0;
+            (window.appState.sales || []).forEach(s => {
+                if (!s || !s.id) return;
+                const raw = String(s.id).trim();
+                if (/^\d+$/.test(raw)) {
+                    const n = parseInt(raw, 10);
+                    if (n > maxNum) maxNum = n;
+                } else {
+                    const match = raw.match(/(\d+)$/);
+                    if (match && raw.length <= 6) {
+                        const n = parseInt(match[1], 10);
+                        if (n > maxNum) maxNum = n;
+                    }
+                }
+            });
+            return String(maxNum + 1);
+        }
+
+        // ==================== DUAL LOCAL STORAGE (localStorage + IndexedDB) ====================
+        function openPosDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+                const req = indexedDB.open('PotatoPOS_DB', 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('store')) {
+                        db.createObjectStore('store');
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function writeIDB(key, value) {
+            try {
+                const db = await openPosDB();
+                const tx = db.transaction('store', 'readwrite');
+                tx.objectStore('store').put(value, key);
+            } catch (_) {}
+        }
+
+        async function readIDB(key) {
+            try {
+                const db = await openPosDB();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction('store', 'readonly');
+                    const req = tx.objectStore('store').get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function setStorageItem(key, valStr) {
+            try { localStorage.setItem(key, valStr); } catch (_) {}
+            writeIDB(key, valStr);
+        }
+
+        function getStorageItem(key) {
+            try {
+                const v = localStorage.getItem(key);
+                if (v !== null && v !== undefined) return v;
+            } catch (_) {}
+            return null;
+        }
 
         let toastTimeout = null;
         window.showToast = function(message, type = 'success', title = 'إشعار النظام') {
@@ -1060,7 +1081,8 @@
             noBtn.onclick = closeConfirm;
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            await hydrateFromIDBIfNeeded();
             loadLocalSettings();
             loadLocalData();
             
@@ -1087,7 +1109,7 @@
                 syncDataWithFirebase(true);
             });
 
-            const savedUser = localStorage.getItem('pot_current_user');
+            const savedUser = getStorageItem('pot_current_user');
             if (savedUser) {
                 try {
                     window.appState.currentUser = JSON.parse(savedUser);
@@ -1100,17 +1122,29 @@
                     window.appState.autoSyncTimer = setInterval(() => {
                         flushSyncQueue(false);
                         syncDataWithFirebase(true);
-                    }, 4000);
+                    }, 3500);
                     flushSyncQueue(false);
                     syncDataWithFirebase(false);
                 } catch (err) {
-                    localStorage.removeItem('pot_current_user');
+                    setStorageItem('pot_current_user', '');
                     document.getElementById('login-modal').classList.remove('hidden');
                 }
             } else {
                 document.getElementById('login-modal').classList.remove('hidden');
             }
         });
+
+        async function hydrateFromIDBIfNeeded() {
+            const keys = ['pot_fb_url', 'pot_fb_token', 'pot_current_user', 'pot_products', 'pot_customers', 'pot_sales', 'pot_expenses', 'pot_collections', 'pot_sync_queue'];
+            for (const k of keys) {
+                if (!getStorageItem(k)) {
+                    const idbVal = await readIDB(k);
+                    if (idbVal) {
+                        try { localStorage.setItem(k, idbVal); } catch (_) {}
+                    }
+                }
+            }
+        }
 
         window.handleLogin = function(e) {
             e.preventDefault();
@@ -1128,7 +1162,7 @@
             }
 
             window.appState.currentUser = { username: u, role: roleName };
-            localStorage.setItem('pot_current_user', JSON.stringify(window.appState.currentUser));
+            setStorageItem('pot_current_user', JSON.stringify(window.appState.currentUser));
 
             const userDisplay = document.getElementById('logged-user-display');
             if (userDisplay) userDisplay.textContent = `المستخدم: ${u} (${roleName})`;
@@ -1140,14 +1174,15 @@
             window.appState.autoSyncTimer = setInterval(() => {
                 flushSyncQueue(false);
                 syncDataWithFirebase(true);
-            }, 4000);
+            }, 3500);
             flushSyncQueue(false);
             syncDataWithFirebase(false);
         }
 
         window.logout = function() {
             window.appState.currentUser = null;
-            localStorage.removeItem('pot_current_user');
+            try { localStorage.removeItem('pot_current_user'); } catch (_) {}
+            writeIDB('pot_current_user', '');
             if (window.appState.autoSyncTimer) clearInterval(window.appState.autoSyncTimer);
             document.getElementById('login-username').value = '';
             document.getElementById('login-password').value = '';
@@ -1155,12 +1190,12 @@
         }
 
         function loadLocalSettings() {
-            const savedUrl = localStorage.getItem('pot_fb_url');
+            const savedUrl = getStorageItem('pot_fb_url');
             if (savedUrl) window.appState.firebaseUrl = savedUrl;
             const urlInput = document.getElementById('fb-db-url');
             if (urlInput) urlInput.value = window.appState.firebaseUrl;
 
-            const savedToken = localStorage.getItem('pot_fb_token');
+            const savedToken = getStorageItem('pot_fb_token');
             if (savedToken) {
                 window.appState.authToken = savedToken;
                 const tokenInput = document.getElementById('fb-auth-token');
@@ -1170,22 +1205,22 @@
 
         function loadLocalData() {
             try {
-                const savedProducts = localStorage.getItem('pot_products');
+                const savedProducts = getStorageItem('pot_products');
                 if (savedProducts) window.appState.products = JSON.parse(savedProducts);
 
-                const savedCustomers = localStorage.getItem('pot_customers');
+                const savedCustomers = getStorageItem('pot_customers');
                 if (savedCustomers) window.appState.customers = JSON.parse(savedCustomers);
 
-                const savedSales = localStorage.getItem('pot_sales');
+                const savedSales = getStorageItem('pot_sales');
                 if (savedSales) window.appState.sales = JSON.parse(savedSales);
 
-                const savedExpenses = localStorage.getItem('pot_expenses');
+                const savedExpenses = getStorageItem('pot_expenses');
                 if (savedExpenses) window.appState.expenses = JSON.parse(savedExpenses);
 
-                const savedCollections = localStorage.getItem('pot_collections');
+                const savedCollections = getStorageItem('pot_collections');
                 if (savedCollections) window.appState.collections = JSON.parse(savedCollections);
 
-                const savedQueue = localStorage.getItem('pot_sync_queue');
+                const savedQueue = getStorageItem('pot_sync_queue');
                 if (savedQueue) window.appState.syncQueue = JSON.parse(savedQueue);
             } catch (err) {
                 console.warn("Local data load warning:", err);
@@ -1193,16 +1228,64 @@
         }
 
         function saveLocalOnly() {
-            try {
-                localStorage.setItem('pot_products', JSON.stringify(window.appState.products));
-                localStorage.setItem('pot_customers', JSON.stringify(window.appState.customers));
-                localStorage.setItem('pot_sales', JSON.stringify(window.appState.sales));
-                localStorage.setItem('pot_expenses', JSON.stringify(window.appState.expenses));
-                localStorage.setItem('pot_collections', JSON.stringify(window.appState.collections));
-                localStorage.setItem('pot_sync_queue', JSON.stringify(window.appState.syncQueue));
-            } catch (err) {
-                console.warn("Local data save warning:", err);
-            }
+            setStorageItem('pot_products', JSON.stringify(window.appState.products));
+            setStorageItem('pot_customers', JSON.stringify(window.appState.customers));
+            setStorageItem('pot_sales', JSON.stringify(window.appState.sales));
+            setStorageItem('pot_expenses', JSON.stringify(window.appState.expenses));
+            setStorageItem('pot_collections', JSON.stringify(window.appState.collections));
+            setStorageItem('pot_sync_queue', JSON.stringify(window.appState.syncQueue));
+        }
+
+        window.exportBackupJSON = function() {
+            const backupObj = {
+                exportedAt: new Date().toISOString(),
+                firebaseUrl: window.appState.firebaseUrl,
+                products: window.appState.products,
+                customers: window.appState.customers,
+                sales: window.appState.sales,
+                expenses: window.appState.expenses,
+                collections: window.appState.collections
+            };
+            const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `potato-pos-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل ملف النسخة الاحتياطية JSON بنجاح', 'success', 'نسخة احتياطية');
+        }
+
+        window.importBackupJSON = function(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (Array.isArray(data.products)) window.appState.products = data.products;
+                    if (Array.isArray(data.customers)) window.appState.customers = data.customers;
+                    if (Array.isArray(data.sales)) window.appState.sales = data.sales;
+                    if (Array.isArray(data.expenses)) window.appState.expenses = data.expenses;
+                    if (Array.isArray(data.collections)) window.appState.collections = data.collections;
+                    if (data.firebaseUrl) {
+                        window.appState.firebaseUrl = data.firebaseUrl;
+                        setStorageItem('pot_fb_url', data.firebaseUrl);
+                        const urlInput = document.getElementById('fb-db-url');
+                        if (urlInput) urlInput.value = data.firebaseUrl;
+                    }
+                    saveLocalOnly();
+                    renderAllUI();
+                    for (const s of window.appState.sales) await enqueueAndSend({ type: 'PUT', path: `pos_v2/sales/${s.id}`, payload: s });
+                    for (const c of window.appState.customers) await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${c.id}`, payload: c });
+                    for (const p of window.appState.products) await enqueueAndSend({ type: 'PUT', path: `pos_v2/products/${p.id}`, payload: p });
+                    showToast('تم استيراد البيانات وحفظها ومزامنتها سحابياً!', 'success', 'استيراد ناجح');
+                } catch (_) {
+                    showToast('ملف النسخة الاحتياطية غير صالح', 'error', 'خطأ استيراد');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
         }
 
         function getFirebaseEndpointUrl(path) {
@@ -1229,7 +1312,6 @@
             }
         }
 
-        // إضافة عملية لطابور الحفظ الفوري ومحاولة إرسالها فوراً
         async function enqueueAndSend(op) {
             op.queueId = op.queueId || (Date.now() + '-' + Math.random().toString(36).slice(2, 7));
             window.appState.syncQueue.push(op);
@@ -1268,7 +1350,7 @@
                     const ok = await executeQueueItem(item);
                     if (ok) {
                         sentCount++;
-                        updateStatusUI(true, "متصل سحابياً (مرفوع)");
+                        updateStatusUI(true, "متصل سحابياً (مزامنة أجهزة)");
                     } else {
                         allSucceeded = false;
                         remaining.push(item);
@@ -1285,25 +1367,25 @@
 
             if (!allSucceeded && remaining.length > 0) {
                 const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'content:';
-                updateStatusUI(false, isLocalFile ? `في الانتظار (${remaining.length}) - افتح https` : `بانتظار النت (${remaining.length})`);
+                updateStatusUI(false, isLocalFile ? `محلي + معلق (${remaining.length}) - افتح https` : `بانتظار النت (${remaining.length})`);
             } else if (showNotifyOnFlush && sentCount > 0) {
-                showToast(`تم رفع ${sentCount} عملية معلقة بنجاح إلى Firebase`, 'success', 'مزامنة الطابور');
+                showToast(`تم رفع ${sentCount} عملية معلقة بنجاح إلى السحابة`, 'success', 'مزامنة الطابور');
             }
 
             return allSucceeded;
         }
 
         function ingestSourceCollection(sourceObj, targetArray, idField = 'id') {
-            if (!sourceObj) return;
+            if (!sourceObj) return targetArray;
             const map = new Map();
             targetArray.forEach(item => {
-                if (item && item[idField]) map.set(item[idField], item);
+                if (item && item[idField]) map.set(String(item[idField]), item);
             });
 
             const list = Array.isArray(sourceObj) ? sourceObj : Object.values(sourceObj);
             list.forEach(item => {
                 if (item && typeof item === 'object' && item[idField]) {
-                    map.set(item[idField], item);
+                    map.set(String(item[idField]), item);
                 }
             });
 
@@ -1311,14 +1393,14 @@
         }
 
         window.manualForceSync = async function() {
-            showToast('جاري سحب البيانات القديمة والجديدة ورفع المعلق...', 'success', 'مزامنة شاملة');
+            saveLocalOnly();
+            showToast('جاري سحب بيانات الأجهزة ورفع المعلق...', 'success', 'مزامنة شاملة');
             await flushSyncQueue(false);
             await syncDataWithFirebase(false);
         }
 
         async function syncDataWithFirebase(isBackground = true) {
             try {
-                // قراءة الجذر الكامل لاسترجاع أي بيانات قديمة كانت في store_data أو الجذر أو pos_v2
                 const res = await fetchWithTimeout(getFirebaseEndpointUrl(''), {
                     method: 'GET',
                     cache: 'no-store'
@@ -1367,7 +1449,7 @@
             } catch (err) {
                 const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'content:';
                 const qLen = window.appState.syncQueue.length;
-                updateStatusUI(false, isLocalFile ? "أوفلاين (افتح برابط https)" : (qLen > 0 ? `النت معلق (معلق ${qLen})` : "وضع محلي / تحقق من النت"));
+                updateStatusUI(false, isLocalFile ? "محلي + معلق (افتح برابط https)" : (qLen > 0 ? `النت معلق (معلق ${qLen})` : "وضع محلي / تحقق من النت"));
             }
         }
 
@@ -1394,10 +1476,12 @@
             window.appState.firebaseUrl = url;
             window.appState.authToken = token;
 
-            localStorage.setItem('pot_fb_url', url);
-            localStorage.setItem('pot_fb_token', token);
+            setStorageItem('pot_fb_url', url);
+            setStorageItem('pot_fb_token', token);
+            saveLocalOnly();
 
             toggleModal('firebase-modal');
+            showToast('تم حفظ الرابط وجاري سحب ورفع البيانات المشتركة...', 'success', 'حفظ الإعدادات');
             manualForceSync();
         }
 
@@ -1588,8 +1672,10 @@
                 }
             }
 
+            const nextOrderId = getNextInvoiceNumber();
+
             const order = {
-                id: 'INV-' + Date.now().toString().slice(-6),
+                id: nextOrderId,
                 date: new Date().toISOString(),
                 customerId,
                 customerName,
@@ -1619,9 +1705,9 @@
             }
 
             if (sentOrder) {
-                showToast('تم حفظ الفاتورة ورفعها على Firebase بنجاح!', 'success', 'إتمام البيع');
+                showToast(`تم حفظ الفاتورة رقم ${order.id} ومزامنتها للأجهزة!`, 'success', 'إتمام البيع');
             } else {
-                showToast('تم حفظ الفاتورة في طابور الأمان وسيتم رفعها تلقائياً فور استقرار النت', 'warning', 'حفظ مؤقت للنت');
+                showToast(`تم حفظ الفاتورة رقم ${order.id} في الطابور وسيتم رفعها فور استقرار النت`, 'warning', 'طابور أمان');
             }
         }
 
@@ -1833,6 +1919,88 @@
             document.getElementById('group-total-amount').textContent = `${grandTotalAmount.toFixed(2)} ج.م`;
         }
 
+        // ==================== ضبط طباعة 80mm حرارية ====================
+        function triggerThermalPrintHTML(htmlContent) {
+            const stage = document.getElementById('thermal-print-stage');
+            if (!stage) return;
+            stage.innerHTML = htmlContent;
+
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    stage.innerHTML = '';
+                }, 400);
+            }, 80);
+        }
+
+        window.printThermalReceipt = function() {
+            const order = window.appState.lastCompletedOrder;
+            if (!order) return;
+
+            const rowsHtml = order.items.map(item => `
+                <tr>
+                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; word-break: break-word;">${item.name}</td>
+                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; white-space: nowrap;">${item.weight.toFixed(2)}</td>
+                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; white-space: nowrap;">${item.price}</td>
+                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; text-align: left; white-space: nowrap;">${item.total.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const receiptHtml = `
+                <div style="width: 100%; text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
+                    <div style="font-size: 18px; font-weight: 900; margin: 0;"> بطاطس البركة</div>
+                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">فاتورة بيع بطاطس </div>
+                    <div style="font-size: 11px; font-weight: 800; margin-top: 2px;">${new Date(order.date).toLocaleString('ar-EG')}</div>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 13px; font-weight: 900;">
+                    <tr>
+                        <td style="padding: 2px 0;">رقم الفاتورة:</td>
+                        <td style="padding: 2px 0; text-align: left;">${order.id}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 2px 0;">العميل:</td>
+                        <td style="padding: 2px 0; text-align: left;">${order.customerName}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 2px 0;">نوع الدفع:</td>
+                        <td style="padding: 2px 0; text-align: left;">${order.paymentType === 'cash' ? 'نقدي كاش' : 'آجل / حساب'}</td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; text-align: right;">
+                    <thead>
+                        <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 12px; font-weight: 900;">
+                            <th style="padding: 4px 2px;">الصنف</th>
+                            <th style="padding: 4px 2px;">كجم</th>
+                            <th style="padding: 4px 2px;">السعر</th>
+                            <th style="padding: 4px 2px; text-align: left;">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+
+                <table style="width: 100%; border-collapse: collapse; border-top: 2px dashed #000; padding-top: 5px; font-size: 14px; font-weight: 900;">
+                    <tr>
+                        <td style="padding: 4px 0;">إجمالي الوزن :</td>
+                        <td style="padding: 4px 0; text-align: left;">${order.totalWeight.toFixed(2)} كجم</td>
+                    </tr>
+                    <tr style="border-top: 2px solid #000;">
+                        <td style="padding: 5px 0; font-size: 16px;">المبلغ المطلوب:</td>
+                        <td style="padding: 5px 0; font-size: 17px; text-align: left;">${order.totalAmount.toFixed(2)} ج.م</td>
+                    </tr>
+                </table>
+
+                <div style="text-align: center; margin-top: 8px; border-top: 1.5px dashed #000; padding-top: 5px; font-size: 12px; font-weight: 900;">
+                    شكراً لتعاملكم معنا!
+                </div>
+            `;
+
+            triggerThermalPrintHTML(receiptHtml);
+        }
+
         window.printGroupThermalReceipt = function() {
             const dateInput = document.getElementById('group-print-date');
             const dateFilter = dateInput ? dateInput.value : '';
@@ -1842,38 +2010,68 @@
             let grandTotalWeight = 0;
             let grandTotalAmount = 0;
 
-            const receiptCustomersBody = document.getElementById('group-receipt-customers-body');
-            receiptCustomersBody.innerHTML = selectedCustomersData.map(cust => {
+            const rowsHtml = selectedCustomersData.map(cust => {
                 grandTotalWeight += cust.totalWeight;
                 grandTotalAmount += cust.totalAmount;
 
                 return `
-                    <tr style="border-bottom: 1px dashed #000;">
-                        <td style="padding: 4px 0; font-weight: 800;">${cust.name}</td>
-                        <td style="padding: 4px 0; font-weight: 800;">${cust.totalWeight.toFixed(2)} كجم</td>
-                        <td style="padding: 4px 0; font-weight: 800; text-align: left;">${cust.totalAmount.toFixed(2)} ج.م</td>
+                    <tr>
+                        <td style="padding: 5px 2px; border-bottom: 1.5px dashed #000; font-weight: 900; font-size: 14px; word-break: break-word;">${cust.name}</td>
+                        <td style="padding: 5px 2px; border-bottom: 1.5px dashed #000; font-weight: 900; font-size: 14px; white-space: nowrap;">${cust.totalWeight.toFixed(2)} كجم</td>
+                        <td style="padding: 5px 2px; border-bottom: 1.5px dashed #000; font-weight: 900; font-size: 14px; text-align: left; white-space: nowrap;">${cust.totalAmount.toFixed(2)} ج.م</td>
                     </tr>
                 `;
             }).join('');
 
-            document.getElementById('group-receipt-date').textContent = dateFilter
+            const dateStr = dateFilter
                 ? `التاريخ: ${dateFilter} | ${new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}`
                 : new Date().toLocaleString('ar-EG');
 
-            document.getElementById('group-receipt-cust-count').textContent = `${selectedCustomersData.length} عميل`;
-            document.getElementById('group-receipt-total-weight').textContent = `${grandTotalWeight.toFixed(2)} كجم`;
-            document.getElementById('group-receipt-total-amount').textContent = `${grandTotalAmount.toFixed(2)} ج.م`;
+            const groupReceiptHtml = `
+                <div style="width: 100%; text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
+                    <div style="font-size: 18px; font-weight: 900; margin: 0;"> بطاطس البركة</div>
+                    <div style="font-size: 14px; font-weight: 900; margin-top: 2px;">فاتورة  </div>
+                    <div style="font-size: 11px; font-weight: 800; margin-top: 2px;">${dateStr}</div>
+                </div>
 
-            const groupPrintEl = document.getElementById('printable-group-receipt');
-            groupPrintEl.classList.remove('hidden');
-            groupPrintEl.classList.add('print-active');
-            window.print();
-            groupPrintEl.classList.remove('print-active');
-            groupPrintEl.classList.add('hidden');
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; text-align: right;">
+                    <thead>
+                        <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 12px; font-weight: 900;">
+                            <th style="padding: 4px 2px;">العميل</th>
+                            <th style="padding: 4px 2px;">الكيلو</th>
+                            <th style="padding: 4px 2px; text-align: left;">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+
+                <table style="width: 100%; border-collapse: collapse; border-top: 2px solid #000; padding-top: 5px; font-size: 14px; font-weight: 900;">
+                    <tr>
+                        <td style="padding: 3px 0;">عدد العملاء:</td>
+                        <td style="padding: 3px 0; text-align: left;">${selectedCustomersData.length} عميل</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 3px 0;">إجمالي الكيلوهات:</td>
+                        <td style="padding: 3px 0; text-align: left;">${grandTotalWeight.toFixed(2)} كجم</td>
+                    </tr>
+                    <tr style="border-top: 2px dashed #000;">
+                        <td style="padding: 5px 0; font-size: 16px;">إجمالي الفاتورة:</td>
+                        <td style="padding: 5px 0; font-size: 17px; text-align: left;">${grandTotalAmount.toFixed(2)} ج.م</td>
+                    </tr>
+                </table>
+
+                <div style="text-align: center; margin-top: 8px; border-top: 1.5px dashed #000; padding-top: 5px; font-size: 12px; font-weight: 900;">
+                    شكراً لتعاملكم معنا!
+                </div>
+            `;
+
+            triggerThermalPrintHTML(groupReceiptHtml);
         }
 
         window.openEditInvoiceModal = function(invId) {
-            const inv = window.appState.sales.find(s => s.id === invId);
+            const inv = window.appState.sales.find(s => String(s.id) === String(invId));
             if (!inv) return;
 
             document.getElementById('edit-inv-id').value = inv.id;
@@ -1904,7 +2102,7 @@
         window.handleSaveEditInvoice = async function(e) {
             e.preventDefault();
             const invId = document.getElementById('edit-inv-id').value;
-            const inv = window.appState.sales.find(s => s.id === invId);
+            const inv = window.appState.sales.find(s => String(s.id) === String(invId));
             if (!inv) return;
 
             const oldTotal = inv.totalAmount;
@@ -1942,12 +2140,12 @@
             for (const c of window.appState.customers) {
                 await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${c.id}`, payload: c });
             }
-            showToast('تم تعديل الفاتورة وتسجيلها للمزامنة!', 'success', 'تعديل فاتورة');
+            showToast('تم تعديل الفاتورة ومزامنتها للأجهزة!', 'success', 'تعديل فاتورة');
         }
 
         window.handleRefundInvoice = function(invId) {
             showConfirmModal('هل أنت متأكد من استرجاع / إلغاء هذه الفاتورة؟', async () => {
-                const inv = window.appState.sales.find(s => s.id === invId);
+                const inv = window.appState.sales.find(s => String(s.id) === String(invId));
                 if (!inv) return;
 
                 inv.status = 'refunded';
@@ -1966,38 +2164,8 @@
                 if (affectedCust) {
                     await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${affectedCust.id}`, payload: affectedCust });
                 }
-                showToast('تم استرجاع الفاتورة وتسجيلها للمزامنة!', 'success', 'استرجاع فاتورة');
+                showToast('تم استرجاع الفاتورة ومزامنتها للأجهزة!', 'success', 'استرجاع فاتورة');
             });
-        }
-
-        window.printThermalReceipt = function() {
-            const order = window.appState.lastCompletedOrder;
-            if (!order) return;
-
-            document.getElementById('receipt-id').textContent = order.id;
-            document.getElementById('receipt-date').textContent = new Date(order.date).toLocaleString('ar-EG');
-            document.getElementById('receipt-customer').textContent = order.customerName;
-            document.getElementById('receipt-pay-type').textContent = order.paymentType === 'cash' ? 'نقدي كاش' : 'آجل / حساب';
-
-            const itemsBody = document.getElementById('receipt-items-body');
-            itemsBody.innerHTML = order.items.map(item => `
-                <tr>
-                    <td style="padding: 2px 0;">${item.name}</td>
-                    <td style="padding: 2px 0;">${item.weight.toFixed(2)} كجم</td>
-                    <td style="padding: 2px 0;">${item.price}</td>
-                    <td style="padding: 2px 0; text-align: left;">${item.total.toFixed(2)}</td>
-                </tr>
-            `).join('');
-
-            document.getElementById('receipt-total-weight').textContent = `${order.totalWeight.toFixed(2)} كجم`;
-            document.getElementById('receipt-total-amount').textContent = `${order.totalAmount.toFixed(2)} ج.م`;
-
-            const printElement = document.getElementById('printable-receipt');
-            printElement.classList.remove('hidden');
-            printElement.classList.add('print-active');
-            window.print();
-            printElement.classList.remove('print-active');
-            printElement.classList.add('hidden');
         }
 
         window.sendWhatsAppReceipt = function() {
@@ -2097,7 +2265,7 @@
 
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/collections/${colRecord.id}`, payload: colRecord });
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${customer.id}`, payload: customer });
-            showToast('تم تسجيل التحصيل ورفعه للمزامنة!', 'success', 'تحصيل دفعة');
+            showToast('تم تسجيل التحصيل ومزامنته للأجهزة!', 'success', 'تحصيل دفعة');
         }
 
         window.handleAddExpense = async function(e) {
@@ -2122,7 +2290,7 @@
             renderAllUI();
 
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/expenses/${expRecord.id}`, payload: expRecord });
-            showToast('تم تسجيل المصروف ورفعه للمزامنة!', 'success', 'المصروفات');
+            showToast('تم تسجيل المصروف ومزامنته للأجهزة!', 'success', 'المصروفات');
         }
 
         window.deleteExpense = async function(expId) {
@@ -2243,7 +2411,7 @@
             renderAllUI();
             toggleModal('quick-customer-modal');
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${newCust.id}`, payload: newCust });
-            showToast('تم إضافة العميل ورفعه للمزامنة!', 'success', 'العملاء');
+            showToast('تم إضافة العميل ومزامنته للأجهزة!', 'success', 'العملاء');
         }
 
         window.openEditCustomerModal = function(id) {
@@ -2270,7 +2438,7 @@
             renderAllUI();
             toggleModal('edit-customer-modal');
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${customer.id}`, payload: customer });
-            showToast('تم تعديل بيانات العميل ورفعها!', 'success', 'العملاء');
+            showToast('تم تعديل بيانات العميل ومزامنتها!', 'success', 'العملاء');
         }
 
         window.deleteCustomer = async function(id) {
@@ -2295,7 +2463,7 @@
             renderAllUI();
             toggleModal('add-product-modal');
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/products/${newProd.id}`, payload: newProd });
-            showToast('تم إضافة الصنف ورفعه للمزامنة!', 'success', 'الأصناف');
+            showToast('تم إضافة الصنف ومزامنته للأجهزة!', 'success', 'الأصناف');
         }
 
         window.openEditProductModal = function(id) {
@@ -2322,7 +2490,7 @@
             renderAllUI();
             toggleModal('edit-product-modal');
             await enqueueAndSend({ type: 'PUT', path: `pos_v2/products/${product.id}`, payload: product });
-            showToast('تم تعديل الصنف ورفعه!', 'success', 'الأصناف');
+            showToast('تم تعديل الصنف ومزامنته!', 'success', 'الأصناف');
         }
 
         window.deleteProduct = async function(id) {
