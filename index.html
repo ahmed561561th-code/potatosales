@@ -175,13 +175,16 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 sm:gap-3">
                     <span id="logged-user-display" class="hidden md:inline-block text-xs bg-potato-700 px-3 py-1.5 rounded-lg text-potato-100 font-semibold border border-potato-600"></span>
                     
                     <span id="db-status-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 flex items-center gap-1.5 shadow-sm">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="db-status-text">جاهز (محلي / سحابي)</span>
+                        <span id="db-status-text">جاري الفحص...</span>
                     </span>
+                    <button onclick="manualForceSync()" class="p-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 transition text-white text-xs font-bold flex items-center gap-1" title="سحب ورفع فوري من Firebase">
+                        <i class="fa-solid fa-rotate"></i> <span class="hidden sm:inline">مزامنة</span>
+                    </button>
                     <button onclick="toggleModal('firebase-modal')" class="p-2 rounded-lg bg-potato-700 hover:bg-potato-600 transition text-white" title="إعدادات السحابة / Firebase">
                         <i class="fa-solid fa-cloud text-lg"></i>
                     </button>
@@ -318,7 +321,7 @@
 
                     <div class="space-y-3">
                         <button onclick="processCheckout()" class="w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-emerald-700 transition shadow-md flex items-center justify-center gap-2 text-base">
-                            <i class="fa-solid fa-check-circle"></i> حفظ وإتمام البيع والتزامن
+                            <i class="fa-solid fa-check-circle"></i> حفظ وإتمام البيع والرفع الفوري
                         </button>
 
                         <div class="grid grid-cols-2 gap-2">
@@ -372,7 +375,6 @@
         <!-- TAB: GROUP PRINT (طباعة مجمعة للعملاء 80mm) -->
         <section id="sec-group-print" class="tab-content hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- اختيار العملاء والتاريخ -->
                 <div class="lg:col-span-5 bg-white rounded-xl shadow-sm p-5 border border-gray-100 space-y-4">
                     <div class="border-b border-gray-100 pb-3">
                         <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
@@ -402,7 +404,6 @@
                     <div id="group-customers-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
                 </div>
 
-                <!-- معاينة الفاتورة المجمعة وزر الطباعة -->
                 <div class="lg:col-span-7 bg-white rounded-xl shadow-sm p-5 border border-gray-100 flex flex-col justify-between space-y-4">
                     <div>
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-100 pb-3 mb-4">
@@ -568,7 +569,7 @@
                             <textarea id="exp-notes" rows="2" placeholder="اختياري..." class="w-full rounded-lg border-gray-300 border p-2 text-sm focus:ring-2 focus:ring-potato-500 focus:outline-none"></textarea>
                         </div>
                         <button type="submit" class="w-full bg-red-600 text-white font-bold py-2.5 px-4 rounded-lg hover:bg-red-700 transition flex items-center justify-center gap-2 text-sm">
-                            <i class="fa-solid fa-plus"></i> إدراج المصروف والتزامن
+                            <i class="fa-solid fa-plus"></i> إدراج المصروف والرفع الفوري
                         </button>
                     </form>
                 </div>
@@ -701,7 +702,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-        <p>نظام مبيعات البطاطس POS &copy; 2026 - نظام محلي وسحابي آمن</p>
+        <p>نظام مبيعات البطاطس POS &copy; 2026 - تسجيل فوري + طابور أمان ضد تعليق الإنترنت</p>
     </footer>
 
     <!-- MODALS -->
@@ -743,12 +744,11 @@
                         </select>
                     </div>
                 </div>
-                <button type="submit" class="w-full bg-potato-600 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-potato-700 transition">حفظ التعديلات والتزامن</button>
+                <button type="submit" class="w-full bg-potato-600 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-potato-700 transition">حفظ التعديلات والرفع الفوري</button>
             </form>
         </div>
     </div>
 
-    <!-- Edit Product Modal -->
     <div id="edit-product-modal" class="fixed inset-0 bg-black/50 hidden backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
@@ -774,7 +774,6 @@
         </div>
     </div>
 
-    <!-- Edit Customer Modal -->
     <div id="edit-customer-modal" class="fixed inset-0 bg-black/50 hidden backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
@@ -803,7 +802,7 @@
     <div id="firebase-modal" class="fixed inset-0 bg-black/50 hidden backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="font-bold text-lg text-gray-800"><i class="fa-solid fa-cloud-arrow-up text-potato-600 ml-2"></i>إعدادات Firebase</h3>
+                <h3 class="font-bold text-lg text-gray-800"><i class="fa-solid fa-cloud-arrow-up text-potato-600 ml-2"></i>إعدادات Firebase Realtime DB</h3>
                 <button onclick="toggleModal('firebase-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="saveFirebaseSettings(event)" class="space-y-3">
@@ -815,7 +814,10 @@
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Token (اختياري)</label>
                     <input type="password" id="fb-auth-token" placeholder="اتركه فارغاً" class="w-full rounded-lg border p-2.5 text-xs font-mono border-gray-300">
                 </div>
-                <button type="submit" class="w-full bg-potato-600 text-white font-bold py-2.5 rounded-lg text-sm">حفظ والاتصال</button>
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-800 leading-relaxed">
+                    يقرأ النظام الآن البيانات القديمة والجديدة من جميع المسارات ويحفظ كل عملية في طابور أمان إذا علّق الإنترنت.
+                </div>
+                <button type="submit" class="w-full bg-potato-600 text-white font-bold py-2.5 rounded-lg text-sm">حفظ واختبار الاتصال</button>
             </form>
         </div>
     </div>
@@ -988,15 +990,14 @@
             sales: [],
             expenses: [],
             collections: [],
+            syncQueue: [],
             selectedGroupCustomerIds: [],
             isOnline: false,
-            lastUpdatedAt: 0,
             lastCompletedOrder: null,
             autoSyncTimer: null,
-            toastTimer: null
+            isFlushingQueue: false
         };
 
-        // ==================== STYLED TOAST & CONFIRM (بديل أنيق لرسائل المتصفح) ====================
         let toastTimeout = null;
         window.showToast = function(message, type = 'success', title = 'إشعار النظام') {
             const toast = document.getElementById('custom-toast');
@@ -1081,6 +1082,11 @@
                 });
             }
 
+            window.addEventListener('online', () => {
+                flushSyncQueue(true);
+                syncDataWithFirebase(true);
+            });
+
             const savedUser = localStorage.getItem('pot_current_user');
             if (savedUser) {
                 try {
@@ -1092,8 +1098,10 @@
                     renderAllUI();
 
                     window.appState.autoSyncTimer = setInterval(() => {
+                        flushSyncQueue(false);
                         syncDataWithFirebase(true);
                     }, 4000);
+                    flushSyncQueue(false);
                     syncDataWithFirebase(false);
                 } catch (err) {
                     localStorage.removeItem('pot_current_user');
@@ -1130,8 +1138,10 @@
             renderAllUI();
 
             window.appState.autoSyncTimer = setInterval(() => {
+                flushSyncQueue(false);
                 syncDataWithFirebase(true);
             }, 4000);
+            flushSyncQueue(false);
             syncDataWithFirebase(false);
         }
 
@@ -1175,149 +1185,189 @@
                 const savedCollections = localStorage.getItem('pot_collections');
                 if (savedCollections) window.appState.collections = JSON.parse(savedCollections);
 
-                const savedUpdatedAt = localStorage.getItem('pot_last_updated_at');
-                if (savedUpdatedAt) window.appState.lastUpdatedAt = parseInt(savedUpdatedAt, 10) || 0;
+                const savedQueue = localStorage.getItem('pot_sync_queue');
+                if (savedQueue) window.appState.syncQueue = JSON.parse(savedQueue);
             } catch (err) {
                 console.warn("Local data load warning:", err);
             }
         }
 
-        function saveLocalData() {
-            window.appState.lastUpdatedAt = Date.now();
+        function saveLocalOnly() {
             try {
                 localStorage.setItem('pot_products', JSON.stringify(window.appState.products));
                 localStorage.setItem('pot_customers', JSON.stringify(window.appState.customers));
                 localStorage.setItem('pot_sales', JSON.stringify(window.appState.sales));
                 localStorage.setItem('pot_expenses', JSON.stringify(window.appState.expenses));
                 localStorage.setItem('pot_collections', JSON.stringify(window.appState.collections));
-                localStorage.setItem('pot_last_updated_at', String(window.appState.lastUpdatedAt));
+                localStorage.setItem('pot_sync_queue', JSON.stringify(window.appState.syncQueue));
             } catch (err) {
                 console.warn("Local data save warning:", err);
             }
-            pushToFirebase();
         }
 
-        function getCleanFirebaseUrl(endpoint = "") {
+        function getFirebaseEndpointUrl(path) {
             let url = window.appState.firebaseUrl.trim();
             if (!url.endsWith('/')) url += '/';
-            let fullUrl = url + endpoint + '.json';
+            const cleanPath = path ? `${path}.json` : `.json`;
+            let fullUrl = `${url}${cleanPath}`;
             if (window.appState.authToken) {
-                fullUrl += '?auth=' + encodeURIComponent(window.appState.authToken);
+                fullUrl += `${fullUrl.includes('?') ? '&' : '?'}auth=${encodeURIComponent(window.appState.authToken)}`;
             }
             return fullUrl;
         }
 
-        function mergeWithCloudData(cloudData) {
-            if (!cloudData) return;
-
-            const cloudUpdatedAt = typeof cloudData.lastUpdatedAt === 'number'
-                ? cloudData.lastUpdatedAt
-                : (Date.parse(cloudData.lastUpdated || 0) || 0);
-
-            // دمج المبيعات (مع احترام التعديلات أو الاسترجاعات الأحدث)
-            if (Array.isArray(cloudData.sales)) {
-                const salesById = new Map();
-                window.appState.sales.forEach(s => salesById.set(s.id, s));
-                cloudData.sales.forEach(cloudSale => {
-                    if (!salesById.has(cloudSale.id)) {
-                        salesById.set(cloudSale.id, cloudSale);
-                    } else if (cloudUpdatedAt > window.appState.lastUpdatedAt) {
-                        salesById.set(cloudSale.id, cloudSale);
-                    }
-                });
-                window.appState.sales = Array.from(salesById.values());
-            }
-
-            // دمج المصروفات
-            if (Array.isArray(cloudData.expenses)) {
-                const expById = new Map();
-                window.appState.expenses.forEach(e => expById.set(e.id, e));
-                cloudData.expenses.forEach(cloudExp => {
-                    if (!expById.has(cloudExp.id) || cloudUpdatedAt > window.appState.lastUpdatedAt) {
-                        expById.set(cloudExp.id, cloudExp);
-                    }
-                });
-                window.appState.expenses = Array.from(expById.values());
-            }
-
-            // دمج التحصيلات
-            if (Array.isArray(cloudData.collections)) {
-                const colById = new Map();
-                window.appState.collections.forEach(c => colById.set(c.id, c));
-                cloudData.collections.forEach(cloudCol => {
-                    if (!colById.has(cloudCol.id) || cloudUpdatedAt > window.appState.lastUpdatedAt) {
-                        colById.set(cloudCol.id, cloudCol);
-                    }
-                });
-                window.appState.collections = Array.from(colById.values());
-            }
-
-            // إذا كانت السحابة أحدث من الجهاز المحلي (مثلاً فتحت من موبايل آخر)، يتم اعتماد العملاء والأصناف الأحدث
-            if (cloudUpdatedAt >= window.appState.lastUpdatedAt) {
-                if (Array.isArray(cloudData.customers)) window.appState.customers = cloudData.customers;
-                if (Array.isArray(cloudData.products)) window.appState.products = cloudData.products;
-                window.appState.lastUpdatedAt = cloudUpdatedAt;
-            }
-
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                localStorage.setItem('pot_products', JSON.stringify(window.appState.products));
-                localStorage.setItem('pot_customers', JSON.stringify(window.appState.customers));
-                localStorage.setItem('pot_sales', JSON.stringify(window.appState.sales));
-                localStorage.setItem('pot_expenses', JSON.stringify(window.appState.expenses));
-                localStorage.setItem('pot_collections', JSON.stringify(window.appState.collections));
-                localStorage.setItem('pot_last_updated_at', String(window.appState.lastUpdatedAt));
-            } catch(e) {}
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                clearTimeout(timer);
+                return res;
+            } catch (err) {
+                clearTimeout(timer);
+                throw err;
+            }
+        }
 
-            renderAllUI();
+        // إضافة عملية لطابور الحفظ الفوري ومحاولة إرسالها فوراً
+        async function enqueueAndSend(op) {
+            op.queueId = op.queueId || (Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+            window.appState.syncQueue.push(op);
+            saveLocalOnly();
+            const sent = await flushSyncQueue(false);
+            return sent;
+        }
+
+        async function executeQueueItem(item) {
+            if (item.type === 'PUT') {
+                const res = await fetchWithTimeout(getFirebaseEndpointUrl(item.path), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(item.payload)
+                });
+                return res.ok;
+            } else if (item.type === 'DELETE') {
+                const res = await fetchWithTimeout(getFirebaseEndpointUrl(item.path), {
+                    method: 'DELETE'
+                });
+                return res.ok || res.status === 404;
+            }
+            return false;
+        }
+
+        async function flushSyncQueue(showNotifyOnFlush = false) {
+            if (window.appState.isFlushingQueue || window.appState.syncQueue.length === 0) return false;
+            window.appState.isFlushingQueue = true;
+
+            let allSucceeded = true;
+            let sentCount = 0;
+            const remaining = [];
+
+            for (const item of window.appState.syncQueue) {
+                try {
+                    const ok = await executeQueueItem(item);
+                    if (ok) {
+                        sentCount++;
+                        updateStatusUI(true, "متصل سحابياً (مرفوع)");
+                    } else {
+                        allSucceeded = false;
+                        remaining.push(item);
+                    }
+                } catch (err) {
+                    allSucceeded = false;
+                    remaining.push(item);
+                }
+            }
+
+            window.appState.syncQueue = remaining;
+            saveLocalOnly();
+            window.appState.isFlushingQueue = false;
+
+            if (!allSucceeded && remaining.length > 0) {
+                const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'content:';
+                updateStatusUI(false, isLocalFile ? `في الانتظار (${remaining.length}) - افتح https` : `بانتظار النت (${remaining.length})`);
+            } else if (showNotifyOnFlush && sentCount > 0) {
+                showToast(`تم رفع ${sentCount} عملية معلقة بنجاح إلى Firebase`, 'success', 'مزامنة الطابور');
+            }
+
+            return allSucceeded;
+        }
+
+        function ingestSourceCollection(sourceObj, targetArray, idField = 'id') {
+            if (!sourceObj) return;
+            const map = new Map();
+            targetArray.forEach(item => {
+                if (item && item[idField]) map.set(item[idField], item);
+            });
+
+            const list = Array.isArray(sourceObj) ? sourceObj : Object.values(sourceObj);
+            list.forEach(item => {
+                if (item && typeof item === 'object' && item[idField]) {
+                    map.set(item[idField], item);
+                }
+            });
+
+            return Array.from(map.values());
+        }
+
+        window.manualForceSync = async function() {
+            showToast('جاري سحب البيانات القديمة والجديدة ورفع المعلق...', 'success', 'مزامنة شاملة');
+            await flushSyncQueue(false);
+            await syncDataWithFirebase(false);
         }
 
         async function syncDataWithFirebase(isBackground = true) {
             try {
-                const res = await fetch(getCleanFirebaseUrl('store_data'), {
+                // قراءة الجذر الكامل لاسترجاع أي بيانات قديمة كانت في store_data أو الجذر أو pos_v2
+                const res = await fetchWithTimeout(getFirebaseEndpointUrl(''), {
                     method: 'GET',
                     cache: 'no-store'
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data) {
-                        mergeWithCloudData(data);
-                        if (window.appState.lastUpdatedAt > (typeof data.lastUpdatedAt === 'number' ? data.lastUpdatedAt : 0)) {
-                            await pushToFirebase();
-                        }
-                    } else if (window.appState.sales.length > 0 || window.appState.customers.length > 0) {
-                        await pushToFirebase();
+                }, 9000);
+
+                if (!res.ok) {
+                    updateStatusUI(false, `خطأ سيرفر (${res.status})`);
+                    return;
+                }
+
+                const rootData = await res.json();
+                if (!rootData) {
+                    updateStatusUI(true, "متصل سحابياً");
+                    return;
+                }
+
+                const sources = [
+                    rootData,
+                    rootData.store_data,
+                    rootData.pos_v2
+                ].filter(Boolean);
+
+                for (const src of sources) {
+                    if (src.sales) {
+                        window.appState.sales = ingestSourceCollection(src.sales, window.appState.sales, 'id');
                     }
-                    updateStatusUI(true, "متصل سحابياً");
-                } else {
-                    updateStatusUI(false, "وضع محلي (أوفلاين)");
+                    if (src.expenses) {
+                        window.appState.expenses = ingestSourceCollection(src.expenses, window.appState.expenses, 'id');
+                    }
+                    if (src.collections) {
+                        window.appState.collections = ingestSourceCollection(src.collections, window.appState.collections, 'id');
+                    }
+                    if (src.customers) {
+                        const mergedCust = ingestSourceCollection(src.customers, window.appState.customers, 'id');
+                        if (mergedCust.length > 0) window.appState.customers = mergedCust;
+                    }
+                    if (src.products) {
+                        const mergedProd = ingestSourceCollection(src.products, window.appState.products, 'id');
+                        if (mergedProd.length > 0) window.appState.products = mergedProd;
+                    }
                 }
-            } catch (err) {
-                updateStatusUI(false, "وضع محلي (أوفلاين)");
-            }
-        }
 
-        async function pushToFirebase() {
-            try {
-                const payload = {
-                    products: window.appState.products,
-                    customers: window.appState.customers,
-                    sales: window.appState.sales,
-                    expenses: window.appState.expenses,
-                    collections: window.appState.collections,
-                    lastUpdatedAt: window.appState.lastUpdatedAt,
-                    lastUpdated: new Date(window.appState.lastUpdatedAt).toISOString()
-                };
-
-                const res = await fetch(getCleanFirebaseUrl('store_data'), {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (res.ok) {
-                    updateStatusUI(true, "متصل سحابياً");
-                }
+                saveLocalOnly();
+                updateStatusUI(true, window.appState.syncQueue.length > 0 ? `متصل (معلق ${window.appState.syncQueue.length})` : "متصل سحابياً");
+                renderAllUI();
             } catch (err) {
-                updateStatusUI(false, "وضع محلي (أوفلاين)");
+                const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'content:';
+                const qLen = window.appState.syncQueue.length;
+                updateStatusUI(false, isLocalFile ? "أوفلاين (افتح برابط https)" : (qLen > 0 ? `النت معلق (معلق ${qLen})` : "وضع محلي / تحقق من النت"));
             }
         }
 
@@ -1348,8 +1398,7 @@
             localStorage.setItem('pot_fb_token', token);
 
             toggleModal('firebase-modal');
-            syncDataWithFirebase(false);
-            showToast('تم حفظ إعدادات السحابة وجاري المزامنة');
+            manualForceSync();
         }
 
         window.switchTab = function(tabName) {
@@ -1503,7 +1552,7 @@
             }
         }
 
-        window.processCheckout = function() {
+        window.processCheckout = async function() {
             if (window.appState.cart.length === 0) {
                 showToast('سلة الطلب فارغة!', 'warning', 'تنبيه');
                 return;
@@ -1525,6 +1574,7 @@
 
             let customerName = "عميل نقدي كاش";
             let customerPhone = "";
+            let updatedCustomer = null;
 
             if (customerId !== 'cash_customer') {
                 const customer = window.appState.customers.find(c => c.id === customerId);
@@ -1534,6 +1584,7 @@
                     if (paymentType === 'credit') {
                         customer.debt = (customer.debt || 0) + totalAmount;
                     }
+                    updatedCustomer = customer;
                 }
             }
 
@@ -1556,12 +1607,22 @@
             window.appState.lastCompletedOrder = order;
             window.appState.cart = [];
 
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
 
             document.getElementById('btn-print-receipt').disabled = false;
             document.getElementById('btn-whatsapp-receipt').disabled = false;
-            showToast('تم حفظ الفاتورة ومزامنتها بنجاح!', 'success', 'إتمام البيع');
+
+            const sentOrder = await enqueueAndSend({ type: 'PUT', path: `pos_v2/sales/${order.id}`, payload: order });
+            if (updatedCustomer) {
+                await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${updatedCustomer.id}`, payload: updatedCustomer });
+            }
+
+            if (sentOrder) {
+                showToast('تم حفظ الفاتورة ورفعها على Firebase بنجاح!', 'success', 'إتمام البيع');
+            } else {
+                showToast('تم حفظ الفاتورة في طابور الأمان وسيتم رفعها تلقائياً فور استقرار النت', 'warning', 'حفظ مؤقت للنت');
+            }
         }
 
         window.renderInvoicesTable = function() {
@@ -1572,7 +1633,7 @@
 
             let filteredSales = window.appState.sales;
             if (dateFilter) {
-                filteredSales = filteredSales.filter(s => s.date.startsWith(dateFilter));
+                filteredSales = filteredSales.filter(s => s.date && s.date.startsWith(dateFilter));
             }
 
             if (filteredSales.length === 0) {
@@ -1584,8 +1645,8 @@
                         <td class="p-3 text-xs text-gray-500">${new Date(inv.date).toLocaleString('ar-EG', {dateStyle:'short', timeStyle:'short'})}</td>
                         <td class="p-3 font-bold text-gray-800">${inv.customerName}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${inv.paymentType === 'cash' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${inv.paymentType === 'cash' ? 'نقدي' : 'آجل'}</span></td>
-                        <td class="p-3 font-semibold">${inv.totalWeight.toFixed(2)} كجم</td>
-                        <td class="p-3 font-extrabold text-potato-700">${inv.totalAmount.toFixed(2)} ج.م</td>
+                        <td class="p-3 font-semibold">${(inv.totalWeight || 0).toFixed(2)} كجم</td>
+                        <td class="p-3 font-extrabold text-potato-700">${(inv.totalAmount || 0).toFixed(2)} ج.م</td>
                         <td class="p-3">
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold ${inv.status === 'refunded' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
                                 ${inv.status === 'refunded' ? 'مرتجع' : 'مكتملة'}
@@ -1608,7 +1669,7 @@
             renderInvoicesTable();
         }
 
-        // ==================== GROUP PRINT FUNCTIONS (طباعة مجمعة للعملاء - ملخص كل عميل تحت بعضه) ====================
+        // ==================== GROUP PRINT FUNCTIONS ====================
         window.setGroupPrintToday = function() {
             const dateInput = document.getElementById('group-print-date');
             if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
@@ -1639,7 +1700,7 @@
             }
             const dateInput = document.getElementById('group-print-date');
             const dateFilter = dateInput ? dateInput.value : '';
-            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || s.date.startsWith(dateFilter)));
+            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || (s.date && s.date.startsWith(dateFilter))));
             
             const availableIds = new Set();
             validSales.forEach(s => availableIds.add(s.customerId));
@@ -1648,7 +1709,7 @@
         }
 
         function getSelectedGroupCustomersSummary(dateFilter) {
-            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || s.date.startsWith(dateFilter)));
+            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || (s.date && s.date.startsWith(dateFilter))));
             const customerMap = new Map();
 
             validSales.forEach(sale => {
@@ -1679,7 +1740,7 @@
             if (!listContainer || !previewContainer) return;
 
             const dateFilter = dateInput ? dateInput.value : '';
-            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || s.date.startsWith(dateFilter)));
+            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || (s.date && s.date.startsWith(dateFilter))));
 
             const customerMap = new Map();
             validSales.forEach(sale => {
@@ -1825,10 +1886,10 @@
                 custSelect.value = inv.customerId;
             }
 
-            const firstItem = inv.items[0] || { weight: inv.totalWeight, price: inv.totalAmount / (inv.totalWeight || 1) };
+            const firstItem = (inv.items && inv.items[0]) || { weight: inv.totalWeight, price: inv.totalAmount / (inv.totalWeight || 1) };
             document.getElementById('edit-inv-weight').value = inv.totalWeight;
-            document.getElementById('edit-inv-price').value = firstItem.price || (inv.totalAmount / inv.totalWeight);
-            document.getElementById('edit-inv-total').value = inv.totalAmount.toFixed(2);
+            document.getElementById('edit-inv-price').value = firstItem.price || (inv.totalAmount / (inv.totalWeight || 1));
+            document.getElementById('edit-inv-total').value = (inv.totalAmount || 0).toFixed(2);
             document.getElementById('edit-inv-paytype').value = inv.paymentType;
 
             toggleModal('edit-invoice-modal');
@@ -1840,7 +1901,7 @@
             document.getElementById('edit-inv-total').value = (w * p).toFixed(2);
         }
 
-        window.handleSaveEditInvoice = function(e) {
+        window.handleSaveEditInvoice = async function(e) {
             e.preventDefault();
             const invId = document.getElementById('edit-inv-id').value;
             const inv = window.appState.sales.find(s => s.id === invId);
@@ -1873,26 +1934,39 @@
                 if (newCust) newCust.debt = (newCust.debt || 0) + inv.totalAmount;
             }
 
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
             toggleModal('edit-invoice-modal');
-            showToast('تم تعديل الفاتورة ومزامنتها بنجاح!', 'success', 'تعديل فاتورة');
+
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/sales/${inv.id}`, payload: inv });
+            for (const c of window.appState.customers) {
+                await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${c.id}`, payload: c });
+            }
+            showToast('تم تعديل الفاتورة وتسجيلها للمزامنة!', 'success', 'تعديل فاتورة');
         }
 
         window.handleRefundInvoice = function(invId) {
-            showConfirmModal('هل أنت متأكد من استرجاع / إلغاء هذه الفاتورة؟', () => {
+            showConfirmModal('هل أنت متأكد من استرجاع / إلغاء هذه الفاتورة؟', async () => {
                 const inv = window.appState.sales.find(s => s.id === invId);
                 if (!inv) return;
 
                 inv.status = 'refunded';
+                let affectedCust = null;
                 if (inv.paymentType === 'credit' && inv.customerId !== 'cash_customer') {
                     const cust = window.appState.customers.find(c => c.id === inv.customerId);
-                    if (cust) cust.debt = Math.max(0, (cust.debt || 0) - inv.totalAmount);
+                    if (cust) {
+                        cust.debt = Math.max(0, (cust.debt || 0) - inv.totalAmount);
+                        affectedCust = cust;
+                    }
                 }
 
-                saveLocalData();
+                saveLocalOnly();
                 renderAllUI();
-                showToast('تم استرجاع الفاتورة بنجاح!', 'success', 'استرجاع فاتورة');
+                await enqueueAndSend({ type: 'PUT', path: `pos_v2/sales/${inv.id}`, payload: inv });
+                if (affectedCust) {
+                    await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${affectedCust.id}`, payload: affectedCust });
+                }
+                showToast('تم استرجاع الفاتورة وتسجيلها للمزامنة!', 'success', 'استرجاع فاتورة');
             });
         }
 
@@ -1978,7 +2052,7 @@
                         <tr>
                             <td class="py-2 text-xs text-gray-500">${new Date(item.date).toLocaleString('ar-EG')}</td>
                             <td class="py-2 font-bold text-gray-800">${item.customerName}</td>
-                            <td class="py-2 font-bold text-emerald-600">${item.amount.toFixed(2)} ج.م</td>
+                            <td class="py-2 font-bold text-emerald-600">${(item.amount || 0).toFixed(2)} ج.م</td>
                             <td class="py-2 text-xs text-gray-500">${item.notes || '-'}</td>
                         </tr>
                     `).join('');
@@ -1997,7 +2071,7 @@
             toggleModal('collection-modal');
         }
 
-        window.handleCollectPayment = function(e) {
+        window.handleCollectPayment = async function(e) {
             e.preventDefault();
             const custId = document.getElementById('modal-collect-cust-id').value;
             const amount = parseFloat(document.getElementById('modal-collect-amount').value);
@@ -2007,22 +2081,26 @@
             if (!customer || amount <= 0) return;
 
             customer.debt = Math.max(0, (customer.debt || 0) - amount);
-            window.appState.collections.push({
+            const colRecord = {
                 id: 'COL-' + Date.now(),
                 date: new Date().toISOString(),
                 customerId: customer.id,
                 customerName: customer.name,
                 amount,
                 notes
-            });
+            };
+            window.appState.collections.push(colRecord);
 
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
             toggleModal('collection-modal');
-            showToast('تم تسجيل التحصيل بنجاح!', 'success', 'تحصيل دفعة');
+
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/collections/${colRecord.id}`, payload: colRecord });
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${customer.id}`, payload: customer });
+            showToast('تم تسجيل التحصيل ورفعه للمزامنة!', 'success', 'تحصيل دفعة');
         }
 
-        window.handleAddExpense = function(e) {
+        window.handleAddExpense = async function(e) {
             e.preventDefault();
             const title = document.getElementById('exp-title').value.trim();
             const amount = parseFloat(document.getElementById('exp-amount').value);
@@ -2030,24 +2108,28 @@
             const dateInput = document.getElementById('filter-expense-date');
             const dateFilter = dateInput ? dateInput.value : new Date().toISOString().split('T')[0];
 
-            window.appState.expenses.push({
+            const expRecord = {
                 id: 'EXP-' + Date.now(),
                 date: new Date(dateFilter).toISOString(),
                 title,
                 amount,
                 notes
-            });
+            };
+            window.appState.expenses.push(expRecord);
 
             document.getElementById('expense-form').reset();
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
-            showToast('تم تسجيل المصروف ومزامنته بنجاح!', 'success', 'المصروفات');
+
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/expenses/${expRecord.id}`, payload: expRecord });
+            showToast('تم تسجيل المصروف ورفعه للمزامنة!', 'success', 'المصروفات');
         }
 
-        window.deleteExpense = function(expId) {
+        window.deleteExpense = async function(expId) {
             window.appState.expenses = window.appState.expenses.filter(e => e.id !== expId);
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
+            await enqueueAndSend({ type: 'DELETE', path: `pos_v2/expenses/${expId}` });
             showToast('تم حذف المصروف', 'success', 'المصروفات');
         }
 
@@ -2055,12 +2137,12 @@
             const dateInput = document.getElementById('filter-expense-date');
             const selectedDate = dateInput ? dateInput.value : new Date().toISOString().split('T')[0];
 
-            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && s.date.startsWith(selectedDate));
-            const filteredExpenses = window.appState.expenses.filter(e => e.date.startsWith(selectedDate));
+            const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && s.date && s.date.startsWith(selectedDate));
+            const filteredExpenses = window.appState.expenses.filter(e => e.date && e.date.startsWith(selectedDate));
 
-            const totalSales = validSales.reduce((sum, s) => sum + s.totalAmount, 0);
-            const totalCost = validSales.reduce((sum, s) => sum + s.totalCost, 0);
-            const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const totalSales = validSales.reduce((sum, s) => sum + (s.totalAmount || 0), 0);
+            const totalCost = validSales.reduce((sum, s) => sum + (s.totalCost || 0), 0);
+            const totalExpenses = filteredExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
             const netProfit = (totalSales - totalCost) - totalExpenses;
 
             const sEl = document.getElementById('dash-total-sales');
@@ -2082,7 +2164,7 @@
                         <tr>
                             <td class="p-2 text-xs text-gray-500">${new Date(e.date).toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'})}</td>
                             <td class="p-2 font-bold text-gray-800">${e.title}</td>
-                            <td class="p-2 font-bold text-red-600">${e.amount.toFixed(2)} ج.م</td>
+                            <td class="p-2 font-bold text-red-600">${(e.amount || 0).toFixed(2)} ج.م</td>
                             <td class="p-2 text-center">
                                 <button onclick="deleteExpense('${e.id}')" class="text-red-400 hover:text-red-600"><i class="fa-solid fa-trash text-xs"></i></button>
                             </td>
@@ -2098,12 +2180,12 @@
             const selectedMonth = picker.value;
             if (!selectedMonth) return;
 
-            const monthlySales = window.appState.sales.filter(s => s.status !== 'refunded' && s.date.startsWith(selectedMonth));
-            const monthlyExpenses = window.appState.expenses.filter(e => e.date.startsWith(selectedMonth));
+            const monthlySales = window.appState.sales.filter(s => s.status !== 'refunded' && s.date && s.date.startsWith(selectedMonth));
+            const monthlyExpenses = window.appState.expenses.filter(e => e.date && e.date.startsWith(selectedMonth));
 
-            const totalSales = monthlySales.reduce((sum, s) => sum + s.totalAmount, 0);
-            const totalCost = monthlySales.reduce((sum, s) => sum + s.totalCost, 0);
-            const totalExpenses = monthlyExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const totalSales = monthlySales.reduce((sum, s) => sum + (s.totalAmount || 0), 0);
+            const totalCost = monthlySales.reduce((sum, s) => sum + (s.totalCost || 0), 0);
+            const totalExpenses = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
             const netProfit = (totalSales - totalCost) - totalExpenses;
 
             document.getElementById('month-stat-sales').textContent = `${totalSales.toFixed(2)} ج.م`;
@@ -2116,13 +2198,13 @@
                 const dayStr = s.date.split('T')[0];
                 if (!daysMap[dayStr]) daysMap[dayStr] = { count: 0, sales: 0, cost: 0, exp: 0 };
                 daysMap[dayStr].count += 1;
-                daysMap[dayStr].sales += s.totalAmount;
-                daysMap[dayStr].cost += s.totalCost;
+                daysMap[dayStr].sales += s.totalAmount || 0;
+                daysMap[dayStr].cost += s.totalCost || 0;
             });
             monthlyExpenses.forEach(e => {
                 const dayStr = e.date.split('T')[0];
                 if (!daysMap[dayStr]) daysMap[dayStr] = { count: 0, sales: 0, cost: 0, exp: 0 };
-                daysMap[dayStr].exp += e.amount;
+                daysMap[dayStr].exp += e.amount || 0;
             });
 
             const tbody = document.getElementById('monthly-breakdown-body');
@@ -2149,17 +2231,19 @@
             }
         }
 
-        window.handleAddCustomer = function(e) {
+        window.handleAddCustomer = async function(e) {
             e.preventDefault();
             const name = document.getElementById('cust-name').value.trim();
             const phone = document.getElementById('cust-phone').value.trim();
-            window.appState.customers.push({ id: 'CUST-' + Date.now(), name, phone, debt: 0 });
+            const newCust = { id: 'CUST-' + Date.now(), name, phone, debt: 0 };
+            window.appState.customers.push(newCust);
             document.getElementById('cust-name').value = '';
             document.getElementById('cust-phone').value = '';
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
             toggleModal('quick-customer-modal');
-            showToast('تم إضافة العميل بنجاح!', 'success', 'العملاء');
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${newCust.id}`, payload: newCust });
+            showToast('تم إضافة العميل ورفعه للمزامنة!', 'success', 'العملاء');
         }
 
         window.openEditCustomerModal = function(id) {
@@ -2172,7 +2256,7 @@
             toggleModal('edit-customer-modal');
         }
 
-        window.handleSaveEditCustomer = function(e) {
+        window.handleSaveEditCustomer = async function(e) {
             e.preventDefault();
             const id = document.getElementById('edit-cust-id').value;
             const customer = window.appState.customers.find(c => c.id === id);
@@ -2182,32 +2266,36 @@
             customer.phone = document.getElementById('edit-cust-phone').value.trim();
             customer.debt = parseFloat(document.getElementById('edit-cust-debt').value) || 0;
 
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
             toggleModal('edit-customer-modal');
-            showToast('تم تعديل بيانات العميل بنجاح!', 'success', 'العملاء');
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/customers/${customer.id}`, payload: customer });
+            showToast('تم تعديل بيانات العميل ورفعها!', 'success', 'العملاء');
         }
 
-        window.deleteCustomer = function(id) {
+        window.deleteCustomer = async function(id) {
             window.appState.customers = window.appState.customers.filter(c => c.id !== id);
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
+            await enqueueAndSend({ type: 'DELETE', path: `pos_v2/customers/${id}` });
             showToast('تم حذف العميل', 'success', 'العملاء');
         }
 
-        window.handleAddProduct = function(e) {
+        window.handleAddProduct = async function(e) {
             e.preventDefault();
             const name = document.getElementById('prod-name').value.trim();
             const price = parseFloat(document.getElementById('prod-price').value);
             const cost = parseFloat(document.getElementById('prod-cost').value);
-            window.appState.products.push({ id: 'PROD-' + Date.now(), name, price, cost });
+            const newProd = { id: 'PROD-' + Date.now(), name, price, cost };
+            window.appState.products.push(newProd);
             document.getElementById('prod-name').value = '';
             document.getElementById('prod-price').value = '';
             document.getElementById('prod-cost').value = '';
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
             toggleModal('add-product-modal');
-            showToast('تم إضافة الصنف بنجاح!', 'success', 'الأصناف');
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/products/${newProd.id}`, payload: newProd });
+            showToast('تم إضافة الصنف ورفعه للمزامنة!', 'success', 'الأصناف');
         }
 
         window.openEditProductModal = function(id) {
@@ -2220,7 +2308,7 @@
             toggleModal('edit-product-modal');
         }
 
-        window.handleSaveEditProduct = function(e) {
+        window.handleSaveEditProduct = async function(e) {
             e.preventDefault();
             const id = document.getElementById('edit-prod-id').value;
             const product = window.appState.products.find(p => p.id === id);
@@ -2230,16 +2318,18 @@
             product.price = parseFloat(document.getElementById('edit-prod-price').value) || 0;
             product.cost = parseFloat(document.getElementById('edit-prod-cost').value) || 0;
 
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
             toggleModal('edit-product-modal');
-            showToast('تم تعديل الصنف بنجاح!', 'success', 'الأصناف');
+            await enqueueAndSend({ type: 'PUT', path: `pos_v2/products/${product.id}`, payload: product });
+            showToast('تم تعديل الصنف ورفعه!', 'success', 'الأصناف');
         }
 
-        window.deleteProduct = function(id) {
+        window.deleteProduct = async function(id) {
             window.appState.products = window.appState.products.filter(p => p.id !== id);
-            saveLocalData();
+            saveLocalOnly();
             renderAllUI();
+            await enqueueAndSend({ type: 'DELETE', path: `pos_v2/products/${id}` });
             showToast('تم حذف الصنف', 'success', 'الأصناف');
         }
 
