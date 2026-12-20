@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة ومبيعات </title>
+    <title>نظام إدارة ومبيعات البطاطس POS</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -402,11 +402,17 @@
         <section id="sec-group-print" class="tab-content hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-white rounded-xl shadow-sm p-5 border border-gray-100 space-y-4">
-                    <div class="border-b border-gray-100 pb-3">
-                        <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
-                            <i class="fa-solid fa-users-viewfinder text-potato-600"></i> تحديد العملاء للتجميع
-                        </h2>
-                        <p class="text-xs text-gray-500 mt-1">اختر العملاء المراد جمع كيلوهم وسعرهم النهائي تحت بعضهم</p>
+                    <div class="border-b border-gray-100 pb-3 flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fa-solid fa-users-viewfinder text-potato-600"></i> تحديد العملاء للتجميع
+                            </h2>
+                            <p class="text-xs text-gray-500 mt-1">اختر العملاء المراد جمع كيلوهم وسعرهم النهائي تحت بعضهم</p>
+                        </div>
+                        <button type="button" onclick="document.getElementById('logo-upload-input').click()" class="bg-potato-100 text-potato-800 hover:bg-potato-200 text-[11px] font-bold px-2.5 py-2 rounded-lg transition whitespace-nowrap" title="تغيير أو حفظ صورة لوجو بطاطس البركة">
+                            <i class="fa-solid fa-image ml-1"></i> لوجو الفاتورة
+                        </button>
+                        <input type="file" id="logo-upload-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
                     </div>
 
                     <div class="bg-potato-50 p-3 rounded-xl border border-potato-200 space-y-2">
@@ -437,7 +443,7 @@
                                 <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                                     <i class="fa-solid fa-file-invoice text-potato-600"></i> معاينة الفاتورة المجمعة
                                 </h2>
-                                <p class="text-xs text-gray-500">إجمالي الكيلو والسعر النهائي لكل عميل تحت بعضه</p>
+                                <p class="text-xs text-gray-500">سعر الكيلو (الباتونيه) + إجمالي الكيلو + الرصيد السابق + الإجمالي النهائي</p>
                             </div>
                             <button onclick="printGroupThermalReceipt()" id="btn-print-group-receipt" disabled class="bg-gray-900 text-white font-bold py-2.5 px-5 rounded-xl hover:bg-black transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm shadow">
                                 <i class="fa-solid fa-print"></i> طباعة مجمعة 80mm
@@ -460,6 +466,10 @@
                         <div class="flex justify-between text-sm font-bold text-gray-800">
                             <span>إجمالي الكيلوهات الكلي:</span>
                             <span id="group-total-weight" class="text-potato-800">0.00 كجم</span>
+                        </div>
+                        <div class="flex justify-between text-sm font-bold text-amber-800">
+                            <span>إجمالي الأرصدة السابقة:</span>
+                            <span id="group-total-prev-balance">0.00 ج.م</span>
                         </div>
                         <div class="border-t border-potato-200 pt-2 flex justify-between items-center">
                             <span class="text-base font-extrabold text-gray-900">إجمالي الفاتورة كاملة:</span>
@@ -728,7 +738,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-        <p>نظام مبيعات البطاطس POS © 2026 - مزامنة بين الأجهزة عبر السحابة + ترقيم تسلسلي يبدأ من 1</p>
+        <p>نظام مبيعات البطاطس POS &copy; 2026 - مزامنة بين الأجهزة عبر السحابة + ترقيم تسلسلي يبدأ من 1</p>
     </footer>
 
     <!-- MODALS -->
@@ -923,6 +933,7 @@
     <!-- SCRIPT -->
     <script>
         const DEFAULT_FIREBASE_URL = "https://potatosales-default-rtdb.firebaseio.com/";
+        const AUTO_SYNC_INTERVAL_MS = 60000; // تأخير المزامنة التلقائية إلى 60 ثانية لمنع مقاطعة الكتابة
 
         window.appState = {
             firebaseUrl: DEFAULT_FIREBASE_URL,
@@ -930,6 +941,8 @@
             currentUser: null,
             products: [
                 { id: 'p1', name: 'بطاطس تحمير (اسپونتا)', price: 18, cost: 12 },
+                { id: 'p2', name: 'بطاطس طهي (ورست)', price: 15, cost: 10 },
+                { id: 'p3', name: 'بطاطس روزيتا تحمير', price: 20, cost: 14 },
                 { id: 'p4', name: 'بطاطس شيبسي فاخرة', price: 22, cost: 15 }
             ],
             customers: [
@@ -942,10 +955,38 @@
             collections: [],
             syncQueue: [],
             selectedGroupCustomerIds: [],
+            groupPrevBalances: {},
+            logoDataUrl: "",
             isOnline: false,
             lastCompletedOrder: null,
             autoSyncTimer: null,
-            isFlushingQueue: false
+            isFlushingQueue: false,
+            pendingRenderWhileTyping: false
+        };
+
+        function isUserActivelyTyping() {
+            const active = document.activeElement;
+            if (!active) return false;
+            const tag = active.tagName;
+            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        }
+
+        // ==================== لوجو بطاطس البركة ====================
+        function getInvoiceLogoSrc() {
+            return window.appState.logoDataUrl || "28425.jpg";
+        }
+
+        window.handleLogoUpload = function(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                window.appState.logoDataUrl = reader.result;
+                setStorageItem('pot_logo_data_url', reader.result);
+                showToast('تم حفظ لوجو بطاطس البركة للفواتير بنجاح!', 'success', 'لوجو الفاتورة');
+                event.target.value = '';
+            };
+            reader.readAsDataURL(file);
         };
 
         // ==================== الترقيم التسلسلي يبدأ من 1 ====================
@@ -1081,6 +1122,13 @@
             noBtn.onclick = closeConfirm;
         }
 
+        document.addEventListener('focusout', () => {
+            if (window.appState.pendingRenderWhileTyping && !isUserActivelyTyping()) {
+                window.appState.pendingRenderWhileTyping = false;
+                renderAllUI();
+            }
+        });
+
         document.addEventListener('DOMContentLoaded', async () => {
             await hydrateFromIDBIfNeeded();
             loadLocalSettings();
@@ -1122,7 +1170,7 @@
                     window.appState.autoSyncTimer = setInterval(() => {
                         flushSyncQueue(false);
                         syncDataWithFirebase(true);
-                    }, 3500);
+                    }, AUTO_SYNC_INTERVAL_MS);
                     flushSyncQueue(false);
                     syncDataWithFirebase(false);
                 } catch (err) {
@@ -1135,7 +1183,7 @@
         });
 
         async function hydrateFromIDBIfNeeded() {
-            const keys = ['pot_fb_url', 'pot_fb_token', 'pot_current_user', 'pot_products', 'pot_customers', 'pot_sales', 'pot_expenses', 'pot_collections', 'pot_sync_queue'];
+            const keys = ['pot_fb_url', 'pot_fb_token', 'pot_current_user', 'pot_products', 'pot_customers', 'pot_sales', 'pot_expenses', 'pot_collections', 'pot_sync_queue', 'pot_logo_data_url'];
             for (const k of keys) {
                 if (!getStorageItem(k)) {
                     const idbVal = await readIDB(k);
@@ -1174,7 +1222,7 @@
             window.appState.autoSyncTimer = setInterval(() => {
                 flushSyncQueue(false);
                 syncDataWithFirebase(true);
-            }, 3500);
+            }, AUTO_SYNC_INTERVAL_MS);
             flushSyncQueue(false);
             syncDataWithFirebase(false);
         }
@@ -1201,6 +1249,9 @@
                 const tokenInput = document.getElementById('fb-auth-token');
                 if (tokenInput) tokenInput.value = savedToken;
             }
+
+            const savedLogo = getStorageItem('pot_logo_data_url');
+            if (savedLogo) window.appState.logoDataUrl = savedLogo;
         }
 
         function loadLocalData() {
@@ -1445,7 +1496,12 @@
 
                 saveLocalOnly();
                 updateStatusUI(true, window.appState.syncQueue.length > 0 ? `متصل (معلق ${window.appState.syncQueue.length})` : "متصل سحابياً");
-                renderAllUI();
+
+                if (isBackground && isUserActivelyTyping()) {
+                    window.appState.pendingRenderWhileTyping = true;
+                } else {
+                    renderAllUI();
+                }
             } catch (err) {
                 const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'content:';
                 const qLen = window.appState.syncQueue.length;
@@ -1794,6 +1850,38 @@
             renderGroupPrintUI();
         }
 
+        window.updateGroupPrevBalance = function(custId, value) {
+            const num = parseFloat(value);
+            window.appState.groupPrevBalances[custId] = isNaN(num) ? 0 : Math.max(0, num);
+
+            const dateInput = document.getElementById('group-print-date');
+            const dateFilter = dateInput ? dateInput.value : '';
+            const selectedCustomersData = getSelectedGroupCustomersSummary(dateFilter);
+
+            let grandTotalWeight = 0;
+            let grandTotalPrev = 0;
+            let grandTotalFinal = 0;
+
+            selectedCustomersData.forEach(cust => {
+                grandTotalWeight += cust.totalWeight;
+                grandTotalPrev += cust.prevBalance;
+                grandTotalFinal += cust.finalTotal;
+
+                const rowFinalEl = document.getElementById(`group-row-final-${cust.id}`);
+                if (rowFinalEl) rowFinalEl.textContent = `${cust.finalTotal.toFixed(2)} ج.م`;
+            });
+
+            const countEl = document.getElementById('group-selected-count');
+            const weightEl = document.getElementById('group-total-weight');
+            const prevEl = document.getElementById('group-total-prev-balance');
+            const amountEl = document.getElementById('group-total-amount');
+
+            if (countEl) countEl.textContent = `${selectedCustomersData.length} عميل`;
+            if (weightEl) weightEl.textContent = `${grandTotalWeight.toFixed(2)} كجم`;
+            if (prevEl) prevEl.textContent = `${grandTotalPrev.toFixed(2)} ج.م`;
+            if (amountEl) amountEl.textContent = `${grandTotalFinal.toFixed(2)} ج.م`;
+        }
+
         function getSelectedGroupCustomersSummary(dateFilter) {
             const validSales = window.appState.sales.filter(s => s.status !== 'refunded' && (!dateFilter || (s.date && s.date.startsWith(dateFilter))));
             const customerMap = new Map();
@@ -1813,7 +1901,16 @@
                 entry.totalAmount += sale.totalAmount || 0;
             });
 
-            return Array.from(customerMap.values());
+            return Array.from(customerMap.values()).map(entry => {
+                const unitPrice = entry.totalWeight > 0 ? (entry.totalAmount / entry.totalWeight) : 0;
+                const prevBalance = parseFloat(window.appState.groupPrevBalances[entry.id]) || 0;
+                return {
+                    ...entry,
+                    unitPrice,
+                    prevBalance,
+                    finalTotal: entry.totalAmount + prevBalance
+                };
+            });
         }
 
         window.renderGroupPrintUI = function() {
@@ -1882,27 +1979,37 @@
             }
 
             let grandTotalWeight = 0;
-            let grandTotalAmount = 0;
+            let grandTotalPrev = 0;
+            let grandTotalFinal = 0;
 
             previewContainer.innerHTML = `
-                <div class="border border-gray-200 rounded-xl overflow-hidden">
+                <div class="border border-gray-200 rounded-xl overflow-x-auto">
                     <table class="w-full text-right text-sm">
                         <thead>
                             <tr class="bg-gray-100 text-gray-700 text-xs border-b border-gray-200">
-                                <th class="p-3">العميل</th>
-                                <th class="p-3">إجمالي الكيلو</th>
-                                <th class="p-3 text-left">السعر النهائي</th>
+                                <th class="p-2.5">العميل</th>
+                                <th class="p-2.5">سعر الكيلو</th>
+                                <th class="p-2.5">إجمالي الكيلو</th>
+                                <th class="p-2.5">رصيد سابق (ج.م)</th>
+                                <th class="p-2.5 text-left">الإجمالي النهائي</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             ${selectedCustomersData.map(cust => {
                                 grandTotalWeight += cust.totalWeight;
-                                grandTotalAmount += cust.totalAmount;
+                                grandTotalPrev += cust.prevBalance;
+                                grandTotalFinal += cust.finalTotal;
                                 return `
                                     <tr class="hover:bg-potato-50/40">
-                                        <td class="p-3 font-extrabold text-gray-800">${cust.name}</td>
-                                        <td class="p-3 font-bold text-potato-800">${cust.totalWeight.toFixed(2)} كجم</td>
-                                        <td class="p-3 font-extrabold text-gray-900 text-left">${cust.totalAmount.toFixed(2)} ج.م</td>
+                                        <td class="p-2.5 font-extrabold text-gray-800">${cust.name}</td>
+                                        <td class="p-2.5 font-bold text-gray-700">${cust.unitPrice.toFixed(2)} ج.م</td>
+                                        <td class="p-2.5 font-bold text-potato-800">${cust.totalWeight.toFixed(2)} كجم</td>
+                                        <td class="p-2.5">
+                                            <input type="number" step="0.5" min="0" value="${cust.prevBalance > 0 ? cust.prevBalance : ''}" placeholder="0"
+                                                oninput="updateGroupPrevBalance('${cust.id}', this.value)"
+                                                class="w-24 rounded-lg border border-amber-300 bg-amber-50/60 px-2 py-1 text-xs font-bold text-amber-900 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                        </td>
+                                        <td id="group-row-final-${cust.id}" class="p-2.5 font-extrabold text-gray-900 text-left">${cust.finalTotal.toFixed(2)} ج.م</td>
                                     </tr>
                                 `;
                             }).join('')}
@@ -1916,7 +2023,8 @@
 
             document.getElementById('group-selected-count').textContent = `${selectedCustomersData.length} عميل`;
             document.getElementById('group-total-weight').textContent = `${grandTotalWeight.toFixed(2)} كجم`;
-            document.getElementById('group-total-amount').textContent = `${grandTotalAmount.toFixed(2)} ج.م`;
+            document.getElementById('group-total-prev-balance').textContent = `${grandTotalPrev.toFixed(2)} ج.م`;
+            document.getElementById('group-total-amount').textContent = `${grandTotalFinal.toFixed(2)} ج.م`;
         }
 
         // ==================== ضبط طباعة 80mm حرارية ====================
@@ -1930,7 +2038,7 @@
                 setTimeout(() => {
                     stage.innerHTML = '';
                 }, 400);
-            }, 80);
+            }, 120);
         }
 
         window.printThermalReceipt = function() {
@@ -1946,10 +2054,12 @@
                 </tr>
             `).join('');
 
+            const logoSrc = getInvoiceLogoSrc();
+
             const receiptHtml = `
                 <div style="width: 100%; text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
-                    <div style="font-size: 18px; font-weight: 900; margin: 0;"> بطاطس البركة</div>
-                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">فاتورة بيع بطاطس </div>
+                    <img src="${logoSrc}" alt="بطاطس البركة" style="width: 34mm; height: auto; display: block; margin: 0 auto 4px auto;">
+                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">فاتورة بيع بطاطس بالكيلو</div>
                     <div style="font-size: 11px; font-weight: 800; margin-top: 2px;">${new Date(order.date).toLocaleString('ar-EG')}</div>
                 </div>
 
@@ -1984,7 +2094,7 @@
 
                 <table style="width: 100%; border-collapse: collapse; border-top: 2px dashed #000; padding-top: 5px; font-size: 14px; font-weight: 900;">
                     <tr>
-                        <td style="padding: 4px 0;">إجمالي الوزن :</td>
+                        <td style="padding: 4px 0;">إجمالي الوزن الصافي:</td>
                         <td style="padding: 4px 0; text-align: left;">${order.totalWeight.toFixed(2)} كجم</td>
                     </tr>
                     <tr style="border-top: 2px solid #000;">
@@ -2008,18 +2118,29 @@
             if (selectedCustomersData.length === 0) return;
 
             let grandTotalWeight = 0;
-            let grandTotalAmount = 0;
+            let grandTotalPrev = 0;
+            let grandTotalFinal = 0;
 
             const rowsHtml = selectedCustomersData.map(cust => {
                 grandTotalWeight += cust.totalWeight;
-                grandTotalAmount += cust.totalAmount;
+                grandTotalPrev += cust.prevBalance;
+                grandTotalFinal += cust.finalTotal;
+
+                const prevRowHtml = cust.prevBalance > 0
+                    ? `<tr>
+                        <td colspan="3" style="padding: 2px 2px; font-weight: 800; font-size: 12px; text-align: right;">رصيد سابق (${cust.name}):</td>
+                        <td style="padding: 2px 2px; font-weight: 900; font-size: 12px; text-align: left; white-space: nowrap;">${cust.prevBalance.toFixed(2)}</td>
+                       </tr>`
+                    : '';
 
                 return `
                     <tr>
-                        <td style="padding: 5px 2px; border-bottom: 1.5px dashed #000; font-weight: 900; font-size: 14px; word-break: break-word;">${cust.name}</td>
-                        <td style="padding: 5px 2px; border-bottom: 1.5px dashed #000; font-weight: 900; font-size: 14px; white-space: nowrap;">${cust.totalWeight.toFixed(2)} كجم</td>
-                        <td style="padding: 5px 2px; border-bottom: 1.5px dashed #000; font-weight: 900; font-size: 14px; text-align: left; white-space: nowrap;">${cust.totalAmount.toFixed(2)} ج.م</td>
+                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 13px; word-break: break-word;">${cust.name}</td>
+                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 12px; white-space: nowrap;">${cust.unitPrice.toFixed(2)}</td>
+                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 12px; white-space: nowrap;">${cust.totalWeight.toFixed(2)}</td>
+                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 13px; text-align: left; white-space: nowrap;">${cust.finalTotal.toFixed(2)}</td>
                     </tr>
+                    ${prevRowHtml ? prevRowHtml.replace('</tr>', '</tr><tr><td colspan="4" style="border-bottom: 1.5px dashed #000; padding: 0;"></td></tr>') : ''}
                 `;
             }).join('');
 
@@ -2027,10 +2148,12 @@
                 ? `التاريخ: ${dateFilter} | ${new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}`
                 : new Date().toLocaleString('ar-EG');
 
+            const logoSrc = getInvoiceLogoSrc();
+
             const groupReceiptHtml = `
                 <div style="width: 100%; text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
-                    <div style="font-size: 18px; font-weight: 900; margin: 0;"> بطاطس البركة</div>
-                    <div style="font-size: 14px; font-weight: 900; margin-top: 2px;">فاتورة  </div>
+                    <img src="${logoSrc}" alt="بطاطس البركة" style="width: 34mm; height: auto; display: block; margin: 0 auto 4px auto;">
+                    <div style="font-size: 14px; font-weight: 900; margin-top: 2px;">فاتورة مجمعة للعملاء</div>
                     <div style="font-size: 11px; font-weight: 800; margin-top: 2px;">${dateStr}</div>
                 </div>
 
@@ -2038,7 +2161,8 @@
                     <thead>
                         <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 12px; font-weight: 900;">
                             <th style="padding: 4px 2px;">العميل</th>
-                            <th style="padding: 4px 2px;">الكيلو</th>
+                            <th style="padding: 4px 2px;">س.الكيلو</th>
+                            <th style="padding: 4px 2px;">كجم</th>
                             <th style="padding: 4px 2px; text-align: left;">الإجمالي</th>
                         </tr>
                     </thead>
@@ -2056,9 +2180,14 @@
                         <td style="padding: 3px 0;">إجمالي الكيلوهات:</td>
                         <td style="padding: 3px 0; text-align: left;">${grandTotalWeight.toFixed(2)} كجم</td>
                     </tr>
+                    ${grandTotalPrev > 0 ? `
+                    <tr>
+                        <td style="padding: 3px 0;">إجمالي الرصيد السابق:</td>
+                        <td style="padding: 3px 0; text-align: left;">${grandTotalPrev.toFixed(2)} ج.م</td>
+                    </tr>` : ''}
                     <tr style="border-top: 2px dashed #000;">
                         <td style="padding: 5px 0; font-size: 16px;">إجمالي الفاتورة:</td>
-                        <td style="padding: 5px 0; font-size: 17px; text-align: left;">${grandTotalAmount.toFixed(2)} ج.م</td>
+                        <td style="padding: 5px 0; font-size: 17px; text-align: left;">${grandTotalFinal.toFixed(2)} ج.م</td>
                     </tr>
                 </table>
 
@@ -2175,7 +2304,7 @@
             let phone = (order.customerPhone || '').replace(/[^0-9]/g, '');
             if (phone.startsWith('01')) phone = '20' + phone.substring(1);
 
-            let msg = `*فاتورة بيع - متجر البطاطس الفاخرة*\n`;
+            let msg = `*فاتورة بيع - بطاطس البركة*\n`;
             msg += `رقم الفاتورة: ${order.id}\n`;
             msg += `العميل: ${order.customerName}\n`;
             order.items.forEach(i => {
