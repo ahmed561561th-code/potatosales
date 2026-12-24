@@ -43,6 +43,10 @@
     </script>
 
     <style>
+        :root {
+            --thermal-offset-x: 0mm; /* عدلها مثلاً لـ 3mm أو 5mm لو الطابعة مايلة شمال */
+        }
+
         body {
             font-family: 'Tajawal', sans-serif;
             background-color: #f4f5f7;
@@ -83,8 +87,8 @@
             }
 
             html, body {
-                width: 80mm !important;
-                min-width: 80mm !important;
+                width: 100% !important;
+                min-width: 0 !important;
                 max-width: 80mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
@@ -98,19 +102,25 @@
 
             #thermal-print-stage {
                 display: block !important;
-                width: 74mm !important;
-                max-width: 74mm !important;
-                margin: 0 auto !important;
-                padding: 2mm 1mm !important;
+                position: relative !important;
+                left: var(--thermal-offset-x) !important;
+                transform: none !important;
+                width: 72mm !important;
+                min-width: 72mm !important;
+                max-width: 72mm !important;
+                margin-left: auto !important;
+                margin-right: auto !important;
+                padding: 2mm 1.5mm !important;
                 background: #ffffff !important;
                 color: #000000 !important;
                 font-family: 'Tajawal', sans-serif !important;
-                font-size: 14px !important;
+                font-size: 13.5px !important;
                 font-weight: 800 !important;
                 line-height: 1.35 !important;
                 direction: rtl !important;
                 text-align: right !important;
                 box-sizing: border-box !important;
+                break-inside: avoid !important;
             }
 
             #thermal-print-stage * {
@@ -418,9 +428,12 @@
                             </h2>
                             <p class="text-xs text-gray-500 mt-1">اختر العملاء المراد جمع كيلوهم وسعرهم النهائي تحت بعضهم</p>
                         </div>
-                        <button type="button" onclick="document.getElementById('logo-upload-input').click()" class="bg-potato-100 text-potato-800 hover:bg-potato-200 text-[11px] font-bold px-2.5 py-2 rounded-lg transition whitespace-nowrap" title="تغيير أو حفظ صورة لوجو بطاطس البركة">
-                            <i class="fa-solid fa-image ml-1"></i> لوجو الفاتورة
-                        </button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <img id="logo-preview-thumb" src="28425.jpg" alt="لوجو" class="w-9 h-9 rounded-lg object-cover border border-potato-200 bg-white">
+                            <button type="button" onclick="document.getElementById('logo-upload-input').click()" class="bg-potato-100 text-potato-800 hover:bg-potato-200 text-[11px] font-bold px-2.5 py-2 rounded-lg transition whitespace-nowrap" title="تغيير أو حفظ صورة لوجو بطاطس البركة">
+                                <i class="fa-solid fa-image ml-1"></i> لوجو الفاتورة
+                            </button>
+                        </div>
                         <input type="file" id="logo-upload-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
                     </div>
 
@@ -970,6 +983,7 @@
             selectedGroupCustomerIds: [],
             groupPrevBalances: {},
             logoDataUrl: "",
+            logoUpdatedAt: 0,
             isOnline: false,
             lastCompletedOrder: null,
             autoSyncTimer: null,
@@ -989,14 +1003,31 @@
             return window.appState.logoDataUrl || "28425.jpg";
         }
 
-        window.handleLogoUpload = function(event) {
+        function updateLogoPreviewThumb() {
+            const thumb = document.getElementById('logo-preview-thumb');
+            if (thumb) {
+                thumb.src = getInvoiceLogoSrc();
+            }
+        }
+
+        window.handleLogoUpload = async function(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => {
-                window.appState.logoDataUrl = reader.result;
-                setStorageItem('pot_logo_data_url', reader.result);
-                showToast('تم حفظ لوجو بطاطس البركة للفواتير بنجاح!', 'success', 'لوجو الفاتورة');
+            reader.onload = async () => {
+                const dataUrl = reader.result;
+                const ts = Date.now();
+                window.appState.logoDataUrl = dataUrl;
+                window.appState.logoUpdatedAt = ts;
+                setStorageItem('pot_logo_data_url', dataUrl);
+                setStorageItem('pot_logo_updated_at', String(ts));
+                updateLogoPreviewThumb();
+                showToast('تم حفظ وتثبيت لوجو بطاطس البركة للفواتير!', 'success', 'لوجو الفاتورة');
+                await enqueueAndSend({
+                    type: 'PUT',
+                    path: 'pos_v2/settings/logo',
+                    payload: { dataUrl, updatedAt: ts }
+                });
                 event.target.value = '';
             };
             reader.readAsDataURL(file);
@@ -1146,6 +1177,7 @@
             await hydrateFromIDBIfNeeded();
             loadLocalSettings();
             loadLocalData();
+            updateLogoPreviewThumb();
             
             const todayStr = new Date().toISOString().split('T')[0];
             const dateInput1 = document.getElementById('filter-invoice-date');
@@ -1196,7 +1228,7 @@
         });
 
         async function hydrateFromIDBIfNeeded() {
-            const keys = ['pot_fb_url', 'pot_fb_token', 'pot_current_user', 'pot_products', 'pot_customers', 'pot_sales', 'pot_expenses', 'pot_collections', 'pot_sync_queue', 'pot_logo_data_url'];
+            const keys = ['pot_fb_url', 'pot_fb_token', 'pot_current_user', 'pot_products', 'pot_customers', 'pot_sales', 'pot_expenses', 'pot_collections', 'pot_sync_queue', 'pot_logo_data_url', 'pot_logo_updated_at'];
             for (const k of keys) {
                 if (!getStorageItem(k)) {
                     const idbVal = await readIDB(k);
@@ -1265,6 +1297,9 @@
 
             const savedLogo = getStorageItem('pot_logo_data_url');
             if (savedLogo) window.appState.logoDataUrl = savedLogo;
+
+            const savedLogoTs = getStorageItem('pot_logo_updated_at');
+            if (savedLogoTs) window.appState.logoUpdatedAt = parseInt(savedLogoTs, 10) || 0;
         }
 
         function loadLocalData() {
@@ -1505,6 +1540,16 @@
                         const mergedProd = ingestSourceCollection(src.products, window.appState.products, 'id');
                         if (mergedProd.length > 0) window.appState.products = mergedProd;
                     }
+                    if (src.settings && src.settings.logo && src.settings.logo.dataUrl) {
+                        const remoteTs = parseInt(src.settings.logo.updatedAt, 10) || 0;
+                        if (remoteTs >= (window.appState.logoUpdatedAt || 0)) {
+                            window.appState.logoDataUrl = src.settings.logo.dataUrl;
+                            window.appState.logoUpdatedAt = remoteTs;
+                            setStorageItem('pot_logo_data_url', src.settings.logo.dataUrl);
+                            setStorageItem('pot_logo_updated_at', String(remoteTs));
+                            updateLogoPreviewThumb();
+                        }
+                    }
                 }
 
                 saveLocalOnly();
@@ -1588,6 +1633,7 @@
             renderExpensesAndDashboard();
             renderMonthlyReport();
             renderManagementTables();
+            updateLogoPreviewThumb();
         }
 
         function renderPOSProducts() {
@@ -2064,7 +2110,7 @@
         function triggerThermalPrintHTML(htmlContent) {
             const stage = document.getElementById('thermal-print-stage');
             if (!stage) return;
-            stage.innerHTML = htmlContent;
+            stage.innerHTML = `<div style="width: 70mm; max-width: 70mm; margin: 0 auto; overflow: hidden;">${htmlContent}</div>`;
 
             setTimeout(() => {
                 window.print();
@@ -2080,10 +2126,10 @@
 
             const rowsHtml = order.items.map(item => `
                 <tr>
-                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; word-break: break-word;">${item.name}</td>
-                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; white-space: nowrap;">${item.weight.toFixed(2)}</td>
-                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; white-space: nowrap;">${item.price}</td>
-                    <td style="padding: 4px 2px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 13px; text-align: left; white-space: nowrap;">${item.total.toFixed(2)}</td>
+                    <td style="padding: 4px 1px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 12px; word-break: break-word;">${item.name}</td>
+                    <td style="padding: 4px 1px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 12px; white-space: nowrap;">${item.weight.toFixed(2)}</td>
+                    <td style="padding: 4px 1px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 12px; white-space: nowrap;">${item.price}</td>
+                    <td style="padding: 4px 1px; border-bottom: 1px dashed #000; font-weight: 900; font-size: 12px; text-align: left; white-space: nowrap;">${item.total.toFixed(2)}</td>
                 </tr>
             `).join('');
 
@@ -2091,12 +2137,12 @@
 
             const receiptHtml = `
                 <div style="width: 100%; text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
-                    <img src="${logoSrc}" alt="بطاطس البركة" style="width: 34mm; height: auto; display: block; margin: 0 auto 4px auto;">
+                    <img src="${logoSrc}" alt="بطاطس البركة" style="width: 30mm; max-width: 100%; height: auto; display: block; margin: 0 auto 4px auto;">
                     <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">فاتورة بيع بطاطس بالكيلو</div>
                     <div style="font-size: 11px; font-weight: 800; margin-top: 2px;">${new Date(order.date).toLocaleString('ar-EG')}</div>
                 </div>
 
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 13px; font-weight: 900;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 12.5px; font-weight: 900;">
                     <tr>
                         <td style="padding: 2px 0;">رقم الفاتورة:</td>
                         <td style="padding: 2px 0; text-align: left;">${order.id}</td>
@@ -2113,11 +2159,11 @@
 
                 <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; text-align: right;">
                     <thead>
-                        <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 12px; font-weight: 900;">
-                            <th style="padding: 4px 2px;">الصنف</th>
-                            <th style="padding: 4px 2px;">كجم</th>
-                            <th style="padding: 4px 2px;">السعر</th>
-                            <th style="padding: 4px 2px; text-align: left;">الإجمالي</th>
+                        <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 11.5px; font-weight: 900;">
+                            <th style="padding: 4px 1px;">الصنف</th>
+                            <th style="padding: 4px 1px;">كجم</th>
+                            <th style="padding: 4px 1px;">السعر</th>
+                            <th style="padding: 4px 1px; text-align: left;">الإجمالي</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -2125,14 +2171,14 @@
                     </tbody>
                 </table>
 
-                <table style="width: 100%; border-collapse: collapse; border-top: 2px dashed #000; padding-top: 5px; font-size: 14px; font-weight: 900;">
+                <table style="width: 100%; border-collapse: collapse; border-top: 2px dashed #000; padding-top: 5px; font-size: 13.5px; font-weight: 900;">
                     <tr>
                         <td style="padding: 4px 0;">إجمالي الوزن الصافي:</td>
                         <td style="padding: 4px 0; text-align: left;">${order.totalWeight.toFixed(2)} كجم</td>
                     </tr>
                     <tr style="border-top: 2px solid #000;">
-                        <td style="padding: 5px 0; font-size: 16px;">المبلغ المطلوب:</td>
-                        <td style="padding: 5px 0; font-size: 17px; text-align: left;">${order.totalAmount.toFixed(2)} ج.م</td>
+                        <td style="padding: 5px 0; font-size: 15px;">المبلغ المطلوب:</td>
+                        <td style="padding: 5px 0; font-size: 16px; text-align: left;">${order.totalAmount.toFixed(2)} ج.م</td>
                     </tr>
                 </table>
 
@@ -2161,17 +2207,17 @@
 
                 const prevRowHtml = cust.prevBalance > 0
                     ? `<tr>
-                        <td colspan="3" style="padding: 2px 2px; font-weight: 800; font-size: 12px; text-align: right;">رصيد سابق (${cust.name}):</td>
-                        <td style="padding: 2px 2px; font-weight: 900; font-size: 12px; text-align: left; white-space: nowrap;">${cust.prevBalance.toFixed(2)}</td>
+                        <td colspan="3" style="padding: 2px 1px; font-weight: 800; font-size: 11.5px; text-align: right;">رصيد سابق (${cust.name}):</td>
+                        <td style="padding: 2px 1px; font-weight: 900; font-size: 11.5px; text-align: left; white-space: nowrap;">${cust.prevBalance.toFixed(2)}</td>
                        </tr>`
                     : '';
 
                 return `
                     <tr>
-                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 13px; word-break: break-word;">${cust.name}</td>
-                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 12px; white-space: nowrap;">${cust.unitPrice.toFixed(2)}</td>
-                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 12px; white-space: nowrap;">${cust.totalWeight.toFixed(2)}</td>
-                        <td style="padding: 5px 2px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 13px; text-align: left; white-space: nowrap;">${cust.finalTotal.toFixed(2)}</td>
+                        <td style="padding: 5px 1px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 12.5px; word-break: break-word;">${cust.name}</td>
+                        <td style="padding: 5px 1px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 11.5px; white-space: nowrap;">${cust.unitPrice.toFixed(2)}</td>
+                        <td style="padding: 5px 1px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 11.5px; white-space: nowrap;">${cust.totalWeight.toFixed(2)}</td>
+                        <td style="padding: 5px 1px; border-bottom: ${cust.prevBalance > 0 ? 'none' : '1.5px dashed #000'}; font-weight: 900; font-size: 12.5px; text-align: left; white-space: nowrap;">${cust.finalTotal.toFixed(2)}</td>
                     </tr>
                     ${prevRowHtml ? prevRowHtml.replace('</tr>', '</tr><tr><td colspan="4" style="border-bottom: 1.5px dashed #000; padding: 0;"></td></tr>') : ''}
                 `;
@@ -2185,18 +2231,18 @@
 
             const groupReceiptHtml = `
                 <div style="width: 100%; text-align: center; border-bottom: 2px dashed #000; padding-bottom: 6px; margin-bottom: 6px;">
-                    <img src="${logoSrc}" alt="بطاطس البركة" style="width: 34mm; height: auto; display: block; margin: 0 auto 4px auto;">
-                    <div style="font-size: 14px; font-weight: 900; margin-top: 2px;">فاتورة مجمعة للعملاء</div>
+                    <img src="${logoSrc}" alt="بطاطس البركة" style="width: 30mm; max-width: 100%; height: auto; display: block; margin: 0 auto 4px auto;">
+                    <div style="font-size: 13.5px; font-weight: 900; margin-top: 2px;">فاتورة مجمعة للعملاء</div>
                     <div style="font-size: 11px; font-weight: 800; margin-top: 2px;">${dateStr}</div>
                 </div>
 
                 <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; text-align: right;">
                     <thead>
-                        <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 12px; font-weight: 900;">
-                            <th style="padding: 4px 2px;">العميل</th>
-                            <th style="padding: 4px 2px;">س.الكيلو</th>
-                            <th style="padding: 4px 2px;">كجم</th>
-                            <th style="padding: 4px 2px; text-align: left;">الإجمالي</th>
+                        <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 11.5px; font-weight: 900;">
+                            <th style="padding: 4px 1px;">العميل</th>
+                            <th style="padding: 4px 1px;">س.الكيلو</th>
+                            <th style="padding: 4px 1px;">كجم</th>
+                            <th style="padding: 4px 1px; text-align: left;">الإجمالي</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -2204,7 +2250,7 @@
                     </tbody>
                 </table>
 
-                <table style="width: 100%; border-collapse: collapse; border-top: 2px solid #000; padding-top: 5px; font-size: 14px; font-weight: 900;">
+                <table style="width: 100%; border-collapse: collapse; border-top: 2px solid #000; padding-top: 5px; font-size: 13.5px; font-weight: 900;">
                     <tr>
                         <td style="padding: 3px 0;">عدد العملاء:</td>
                         <td style="padding: 3px 0; text-align: left;">${selectedCustomersData.length} عميل</td>
@@ -2219,8 +2265,8 @@
                         <td style="padding: 3px 0; text-align: left;">${grandTotalPrev.toFixed(2)} ج.م</td>
                     </tr>` : ''}
                     <tr style="border-top: 2px dashed #000;">
-                        <td style="padding: 5px 0; font-size: 16px;">إجمالي الفاتورة:</td>
-                        <td style="padding: 5px 0; font-size: 17px; text-align: left;">${grandTotalFinal.toFixed(2)} ج.م</td>
+                        <td style="padding: 5px 0; font-size: 15px;">إجمالي الفاتورة:</td>
+                        <td style="padding: 5px 0; font-size: 16px; text-align: left;">${grandTotalFinal.toFixed(2)} ج.م</td>
                     </tr>
                 </table>
 
